@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "HifzProfile": {
+      "title": "Hifz Profile",
+      "description": "User curriculum configuration, Benteng Lima daily state, streak protection, and preferences",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name",
+          "maxLength": 60
+        },
+        "aliasName": {
+          "type": "string",
+          "description": "Privacy-safe alias displayed on opt-in weekly league",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_ -]+$"
+        },
+        "useAlias": {
+          "type": "boolean",
+          "description": "Whether to mask real name with aliasName on weekly league"
+        },
+        "leagueOptIn": {
+          "type": "boolean",
+          "description": "Whether user opted into weekly league"
+        },
+        "track": {
+          "type": "string",
+          "description": "Curriculum direction: juz30_reverse, juz1_forward, or custom_surah",
+          "maxLength": 30
+        },
+        "dailyMinutes": {
+          "type": "integer",
+          "description": "Daily study commitment in minutes (15, 30, or 60)"
+        },
+        "activeSurah": {
+          "type": "integer",
+          "description": "Active Sabaq surah number (1-114)"
+        },
+        "activeAyahStart": {
+          "type": "integer",
+          "description": "Active Sabaq block starting verse (1-286)"
+        },
+        "activeAyahEnd": {
+          "type": "integer",
+          "description": "Active Sabaq block ending verse (1-286)"
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Cumulative experience points"
+        },
+        "weeklyXp": {
+          "type": "integer",
+          "description": "Current week experience points"
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current kemutqinan level derived from floor(xp / 200) + 1"
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Current daily streak count"
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "description": "ISO date YYYY-MM-DD of last completed fortress activity",
+          "maxLength": 10
+        },
+        "udzurMode": {
+          "type": "boolean",
+          "description": "Streak protection mode during illness, travel, or menstruation"
+        },
+        "tahdhirDoneDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD when Fortress 1 Tahdhir was completed",
+          "maxLength": 10
+        },
+        "sabaqDoneDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD when Fortress 2 Sabaq was completed",
+          "maxLength": 10
+        },
+        "sabqiDoneDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD when Fortress 3 Sabqi was completed",
+          "maxLength": 10
+        },
+        "manzilDoneDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD when Fortress 5 Manzil was completed",
+          "maxLength": 10
+        },
+        "salahChecksDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD of Fortress 4 prayer recitation checks",
+          "maxLength": 10
+        },
+        "salahChecks": {
+          "type": "array",
+          "description": "Completed prayer slots where memorized verses were recited"
+        },
+        "preferredQari": {
+          "type": "string",
+          "description": "Selected talqin reciter identifier",
+          "maxLength": 30
+        },
+        "tajwidColors": {
+          "type": "boolean",
+          "description": "Whether Tajwid color highlighting is enabled"
+        },
+        "badges": {
+          "type": "array",
+          "description": "Earned badge identifiers from allowed badge catalog"
+        },
+        "weekKey": {
+          "type": "string",
+          "description": "Active ISO week identifier YYYY-Www for weeklyXp",
+          "maxLength": 8,
+          "pattern": "^\\d{4}-W\\d{2}$"
+        },
+        "lastLogId": {
+          "type": "string",
+          "description": "Study log document ID paired with the latest XP update",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO-8601 UTC timestamp of last profile update",
+          "maxLength": 30
+        },
+        "lastUpdatedServer": {
+          "type": "string",
+          "description": "Firestore authoritative server timestamp of last write"
+        },
+        "lastStreakServer": {
+          "type": "string",
+          "description": "Firestore authoritative server timestamp of last streak increment"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "aliasName",
+        "useAlias",
+        "leagueOptIn",
+        "track",
+        "dailyMinutes",
+        "activeSurah",
+        "activeAyahStart",
+        "activeAyahEnd",
+        "xp",
+        "weeklyXp",
+        "level",
+        "streakDays",
+        "lastActiveDate",
+        "udzurMode",
+        "tahdhirDoneDate",
+        "sabaqDoneDate",
+        "sabqiDoneDate",
+        "manzilDoneDate",
+        "salahChecksDate",
+        "salahChecks",
+        "preferredQari",
+        "tajwidColors",
+        "badges",
+        "weekKey",
+        "lastLogId",
+        "updatedAt",
+        "lastUpdatedServer",
+        "lastStreakServer"
+      ]
+    },
+    "MemorizationItem": {
+      "title": "Memorization Item",
+      "description": "Owner-namespaced per-page memorization record (${ownerId}_p${pageNumber}_s${surahNumber})",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this memorization record",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "pageNumber": {
+          "type": "integer",
+          "description": "Madinah Mushaf page number (1-604)"
+        },
+        "juzNumber": {
+          "type": "integer",
+          "description": "Juz number (1-30)"
+        },
+        "surahNumber": {
+          "type": "integer",
+          "description": "Primary surah number (1-114)"
+        },
+        "surahName": {
+          "type": "string",
+          "description": "Surah Latin name",
+          "maxLength": 60
+        },
+        "ayahRange": {
+          "type": "string",
+          "description": "Memorized verse range label",
+          "maxLength": 24
+        },
+        "fortressStage": {
+          "type": "string",
+          "description": "Current stage: sabqi or manzil",
+          "maxLength": 20
+        },
+        "fluencyScore": {
+          "type": "integer",
+          "description": "Self-graded fluency: 1 (terbata/rawan), 2 (lancar), 3 (mutqin)"
+        },
+        "intervalDays": {
+          "type": "integer",
+          "description": "Current SRS review interval in days"
+        },
+        "reviewCount": {
+          "type": "integer",
+          "description": "Total completed reviews"
+        },
+        "mistakeCount": {
+          "type": "integer",
+          "description": "Recorded hesitation or mistake count"
+        },
+        "flaggedAyat": {
+          "type": "array",
+          "description": "Up to 10 unique integer verse numbers (1-286) flagged as weak spots"
+        },
+        "lastReviewedDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD of last review",
+          "maxLength": 10
+        },
+        "nextReviewDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD of next scheduled review",
+          "maxLength": 10
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO-8601 UTC timestamp",
+          "maxLength": 30
+        }
+      },
+      "required": [
+        "ownerId",
+        "pageNumber",
+        "juzNumber",
+        "surahNumber",
+        "surahName",
+        "ayahRange",
+        "fortressStage",
+        "fluencyScore",
+        "intervalDays",
+        "reviewCount",
+        "mistakeCount",
+        "flaggedAyat",
+        "lastReviewedDate",
+        "nextReviewDate",
+        "updatedAt"
+      ]
+    },
+    "StudyLog": {
+      "title": "Study Log",
+      "description": "Immutable completed fortress study or active recall test activity entry",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "sessionType": {
+          "type": "string",
+          "description": "Session category: tahdhir, sabaq, sabqi, manzil, waqaf_quiz, mutasyabihat_drill, salah_rabt",
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable session summary",
+          "maxLength": 120
+        },
+        "xpEarned": {
+          "type": "integer",
+          "description": "XP awarded for this session (1-50)"
+        },
+        "accuracyScore": {
+          "type": "integer",
+          "description": "Accuracy percentage (0-100)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 UTC timestamp",
+          "maxLength": 30
+        }
+      },
+      "required": [
+        "ownerId",
+        "sessionType",
+        "title",
+        "xpEarned",
+        "accuracyScore",
+        "createdAt"
+      ]
+    },
+    "LeagueEntry": {
+      "title": "League Entry",
+      "description": "Privacy-safe opt-in weekly league entry synced strictly against hifz_profiles",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "publicLabel": {
+          "type": "string",
+          "description": "Displayed alias or chosen name matching hifz_profiles",
+          "maxLength": 60
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Matches hifz_profiles.leagueOptIn"
+        },
+        "weeklyXp": {
+          "type": "integer",
+          "description": "Weekly XP total matching hifz_profiles.weeklyXp"
+        },
+        "level": {
+          "type": "integer",
+          "description": "User kemutqinan level matching hifz_profiles.level"
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Current streak days matching hifz_profiles.streakDays"
+        },
+        "weekKey": {
+          "type": "string",
+          "description": "ISO week identifier YYYY-Www",
+          "maxLength": 8,
+          "pattern": "^\\d{4}-W\\d{2}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO-8601 UTC timestamp",
+          "maxLength": 30
+        }
+      },
+      "required": [
+        "ownerId",
+        "publicLabel",
+        "isPublic",
+        "weeklyXp",
+        "level",
+        "streakDays",
+        "weekKey",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/hifz_profiles/{userId}": {
+      "schema": "HifzProfile",
+      "description": "Private per-user curriculum and Benteng Lima state keyed by userId"
+    },
+    "/memorization_items/{itemId}": {
+      "schema": "MemorizationItem",
+      "description": "Owner-namespaced memorized Mushaf pages filtered by ownerId"
+    },
+    "/study_logs/{logId}": {
+      "schema": "StudyLog",
+      "description": "Immutable per-user fortress session history filtered by ownerId"
+    },
+    "/league_entries/{userId}": {
+      "schema": "LeagueEntry",
+      "description": "Opt-in weekly leaderboard entries filtered by isPublic == true"
+    }
+  }
+}

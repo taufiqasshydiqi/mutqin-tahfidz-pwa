@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.DS_Store
+.cache/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Home / VM environment files (workspace root is /home/antigravity)
+.android/
+.bash*
+.bun/
+.config/
+.gemini/
+.gitconfig
+.gradle/
+.local/
+.npm/
+.profile
+upload/

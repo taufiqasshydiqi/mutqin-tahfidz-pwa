@@ -1,0 +1,341 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection hifz_profiles (ID: {userId} == request.auth.uid) -> fields:
+//    ownerId: string (required, immutable, == userId, size <= 128),
+//    displayName: string (required, 1..60), aliasName: string (required, 1..40, alphanumeric/space/_/-),
+//    useAlias: bool (required), leagueOptIn: bool (required),
+//    track: string (required, enum: juz30_reverse | juz1_forward | custom_surah),
+//    dailyMinutes: int (required, enum: 15 | 30 | 60),
+//    activeSurah: int (required, 1..114), activeAyahStart: int (required, 1..286), activeAyahEnd: int (required, 1..286),
+//    xp: int (required, 0..10000000, atomically coupled to new study_logs/{lastLogId}.xpEarned with 2s server cooldown),
+//    weeklyXp: int (required, 0..1000000, increments by delta in same weekKey or resets to delta on advancing weekKey),
+//    weekKey: string (required, YYYY-Www),
+//    level: int (required, 1..100, exact min(100, xp / 200 + 1)),
+//    streakDays: int (required, 1..10000, +1 gated by advancing lastActiveDate and 20h server clock),
+//    lastActiveDate: string (required, YYYY-MM-DD or empty), udzurMode: bool (required),
+//    tahdhirDoneDate/sabaqDoneDate/sabqiDoneDate/manzilDoneDate/salahChecksDate: string (required, YYYY-MM-DD or empty),
+//    salahChecks: list (required, <= 5 unique strings from allowed prayer slots),
+//    preferredQari: string (required, enum: husary | minshawi | alafasy), tajwidColors: bool (required),
+//    badges: list (required, <= 6 unique strings from allowed badge IDs, locked on delta == 0 updates),
+//    lastLogId: string (required, '' or slash-free alphanumeric <= 64), updatedAt: string (required, ISO-8601 UTC),
+//    lastUpdatedServer: timestamp (required, == request.time), lastStreakServer: timestamp (required).
+// 2. Collection memorization_items (ID: {itemId} == ownerId + '_p' + pageNumber + '_s' + surahNumber) -> fields:
+//    ownerId: string (required, immutable, == request.auth.uid, size <= 128),
+//    pageNumber: int (required, immutable, 1..604), juzNumber: int (required, 1..30),
+//    surahNumber: int (required, immutable, 1..114), surahName: string (required, 1..60),
+//    ayahRange: string (required, 1..24), fortressStage: string (required, enum: sabqi | manzil),
+//    fluencyScore: int (required, enum: 1 | 2 | 3), intervalDays: int (required, 1..365),
+//    reviewCount: int (required, 0..100000), mistakeCount: int (required, 0..100000),
+//    flaggedAyat: list (required, <= 10 unique ints in 1..286),
+//    lastReviewedDate: string (required, YYYY-MM-DD), nextReviewDate: string (required, YYYY-MM-DD),
+//    updatedAt: string (required, ISO-8601 UTC).
+// 3. Collection study_logs (ID: {logId}) -> fields:
+//    ownerId: string (required, immutable, == request.auth.uid, size <= 128),
+//    sessionType: string (required, enum), title: string (required, 1..120),
+//    xpEarned: int (required, 1..50), accuracyScore: int (required, 0..100),
+//    createdAt: string (required, ISO-8601 UTC).
+// 4. Collection league_entries (ID: {userId} == request.auth.uid, PII-free opt-in leaderboard) -> fields:
+//    ownerId: string (required, immutable, == userId, size <= 128),
+//    publicLabel: string (required, matches hifz_profiles aliasName or displayName),
+//    isPublic: bool (required, matches hifz_profiles.leagueOptIn),
+//    weeklyXp/level/streakDays/weekKey: required, match hifz_profiles/{userId},
+//    updatedAt: string (required, ISO-8601 UTC).
+//
+// Access Matrix:
+// - hifz_profiles/{userId} -> get/list/delete: owner (isOwner(userId));
+//   create: owner (initial xp=0, weeklyXp=0, level=1, streakDays=1, empty badges/salahChecks);
+//   update: owner (ownerId immutable, XP/badge changes atomically coupled to new study_logs + server cooldown).
+// - memorization_items/{itemId} -> get/list/delete: owner (resource.data.ownerId == request.auth.uid);
+//   create/update: owner with owner-namespaced itemId preventing ID squatting.
+// - study_logs/{logId} -> get/list/delete: owner; create: owner paired with hifz_profiles; update: none (immutable).
+// - league_entries/{userId} -> get: owner or signed-in when isPublic == true;
+//   list: signed-in when resource.data.isPublic == true or owner;
+//   create/update: owner verified against hifz_profiles/{userId}; delete: owner.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidDateOrEmpty(val) {
+      return val is string && val.size() <= 10 && (val == '' || val.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidIsoTimestamp(val) {
+      return val is string
+        && val.size() >= 20
+        && val.size() <= 30
+        && val.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}([.]\\d{1,6})?Z$');
+    }
+
+    function isExpectedLevelForXp(xp, level) {
+      return (xp / 200 + 1 >= 100 && level == 100)
+        || (xp / 200 + 1 < 100 && level == xp / 200 + 1);
+    }
+
+    function isValidFlaggedAyatList(arr) {
+      return arr is list
+        && arr.size() <= 10
+        && arr.toSet().size() == arr.size()
+        && (arr.size() < 1 || (arr[0] is int && arr[0] >= 1 && arr[0] <= 286))
+        && (arr.size() < 2 || (arr[1] is int && arr[1] >= 1 && arr[1] <= 286))
+        && (arr.size() < 3 || (arr[2] is int && arr[2] >= 1 && arr[2] <= 286))
+        && (arr.size() < 4 || (arr[3] is int && arr[3] >= 1 && arr[3] <= 286))
+        && (arr.size() < 5 || (arr[4] is int && arr[4] >= 1 && arr[4] <= 286))
+        && (arr.size() < 6 || (arr[5] is int && arr[5] >= 1 && arr[5] <= 286))
+        && (arr.size() < 7 || (arr[6] is int && arr[6] >= 1 && arr[6] <= 286))
+        && (arr.size() < 8 || (arr[7] is int && arr[7] >= 1 && arr[7] <= 286))
+        && (arr.size() < 9 || (arr[8] is int && arr[8] >= 1 && arr[8] <= 286))
+        && (arr.size() < 10 || (arr[9] is int && arr[9] >= 1 && arr[9] <= 286));
+    }
+
+    function isValidHifzProfile(data) {
+      let allowed = [
+        'ownerId', 'displayName', 'aliasName', 'useAlias', 'leagueOptIn',
+        'track', 'dailyMinutes', 'activeSurah', 'activeAyahStart', 'activeAyahEnd',
+        'xp', 'weeklyXp', 'weekKey', 'level', 'streakDays', 'lastActiveDate', 'udzurMode',
+        'tahdhirDoneDate', 'sabaqDoneDate', 'sabqiDoneDate', 'manzilDoneDate',
+        'salahChecksDate', 'salahChecks', 'preferredQari', 'tajwidColors',
+        'badges', 'lastLogId', 'updatedAt', 'lastUpdatedServer', 'lastStreakServer'
+      ];
+      let allowedPrayers = ['Subuh', 'Dhuha', 'Dzuhur', 'Ashar', 'Maghrib', 'Isya'];
+      let allowedBadges = [
+        'benteng_pertama', 'penjaga_tahdhir', 'waqaf_jaga', 'anti_tukar', 'rabt_shalat', 'sabqi_kokoh'
+      ];
+      return hasRequiredFields(allowed)
+        && hasOnlyAllowedFields(allowed)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.aliasName is string && data.aliasName.size() >= 1 && data.aliasName.size() <= 40
+        && data.aliasName.matches('^[a-zA-Z0-9_ -]+$')
+        && data.useAlias is bool
+        && data.leagueOptIn is bool
+        && data.track is string && data.track in ['juz30_reverse', 'juz1_forward', 'custom_surah']
+        && data.dailyMinutes is int && data.dailyMinutes in [15, 30, 60]
+        && data.activeSurah is int && data.activeSurah >= 1 && data.activeSurah <= 114
+        && data.activeAyahStart is int && data.activeAyahStart >= 1 && data.activeAyahStart <= 286
+        && data.activeAyahEnd is int && data.activeAyahEnd >= data.activeAyahStart && data.activeAyahEnd <= 286
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 1000000 && data.weeklyXp <= data.xp
+        && data.weekKey is string && data.weekKey.matches('^\\d{4}-W\\d{2}$')
+        && data.level is int && data.level >= 1 && data.level <= 100
+        && isExpectedLevelForXp(data.xp, data.level)
+        && data.streakDays is int && data.streakDays >= 1 && data.streakDays <= 10000
+        && isValidDateOrEmpty(data.lastActiveDate)
+        && data.udzurMode is bool
+        && isValidDateOrEmpty(data.tahdhirDoneDate)
+        && isValidDateOrEmpty(data.sabaqDoneDate)
+        && isValidDateOrEmpty(data.sabqiDoneDate)
+        && isValidDateOrEmpty(data.manzilDoneDate)
+        && isValidDateOrEmpty(data.salahChecksDate)
+        && data.salahChecks is list && data.salahChecks.size() <= 5
+        && data.salahChecks.toSet().size() == data.salahChecks.size()
+        && data.salahChecks.hasOnly(allowedPrayers)
+        && data.preferredQari is string && data.preferredQari in ['husary', 'minshawi', 'alafasy']
+        && data.tajwidColors is bool
+        && data.badges is list && data.badges.size() <= 6
+        && data.badges.toSet().size() == data.badges.size()
+        && data.badges.hasOnly(allowedBadges)
+        && data.lastLogId is string && data.lastLogId.size() <= 64
+        && (data.lastLogId == '' || data.lastLogId.matches('^[a-zA-Z0-9_-]+$'))
+        && isValidIsoTimestamp(data.updatedAt)
+        && data.lastUpdatedServer is timestamp && data.lastUpdatedServer == request.time
+        && data.lastStreakServer is timestamp;
+    }
+
+    function isValidPairedStudyLog(userId, logId, delta) {
+      let logPath = /databases/$(database)/documents/study_logs/$(logId);
+      return !exists(logPath)
+        && existsAfter(logPath)
+        && getAfter(logPath).data.ownerId == userId
+        && getAfter(logPath).data.xpEarned == delta;
+    }
+
+    function isValidProfileXpTransition(userId) {
+      let cur = resource.data;
+      let nxt = request.resource.data;
+      let delta = nxt.xp - cur.xp;
+      return (delta == 0
+          && nxt.weeklyXp == cur.weeklyXp
+          && nxt.weekKey == cur.weekKey
+          && nxt.lastLogId == cur.lastLogId
+          && nxt.badges == cur.badges)
+        || (delta >= 1
+          && delta <= 50
+          && ((nxt.weekKey == cur.weekKey && nxt.weeklyXp == cur.weeklyXp + delta)
+            || (nxt.weekKey > cur.weekKey && nxt.weeklyXp == delta))
+          && nxt.badges.size() >= cur.badges.size()
+          && nxt.badges.size() <= cur.badges.size() + 1
+          && nxt.badges.hasAll(cur.badges)
+          && nxt.lastLogId != ''
+          && nxt.lastLogId.matches('^[a-zA-Z0-9_-]+$')
+          && (cur.xp == 0 || request.time >= cur.lastUpdatedServer + duration.value(2, 's'))
+          && isValidPairedStudyLog(userId, nxt.lastLogId, delta));
+    }
+
+    function isValidProfileStreakTransition() {
+      let cur = resource.data;
+      let nxt = request.resource.data;
+      return (nxt.streakDays == 1
+          && (nxt.lastStreakServer == cur.lastStreakServer || nxt.lastStreakServer == request.time))
+        || (nxt.streakDays == cur.streakDays
+          && nxt.lastStreakServer == cur.lastStreakServer)
+        || (nxt.streakDays == cur.streakDays + 1
+          && nxt.lastActiveDate != ''
+          && nxt.lastActiveDate > cur.lastActiveDate
+          && nxt.lastStreakServer == request.time
+          && request.time >= cur.lastStreakServer + duration.value(20, 'h'));
+    }
+
+    function isValidMemorizationItem(data, itemId) {
+      let allowed = [
+        'ownerId', 'pageNumber', 'juzNumber', 'surahNumber', 'surahName',
+        'ayahRange', 'fortressStage', 'fluencyScore', 'intervalDays',
+        'reviewCount', 'mistakeCount', 'flaggedAyat', 'lastReviewedDate',
+        'nextReviewDate', 'updatedAt'
+      ];
+      return hasRequiredFields(allowed)
+        && hasOnlyAllowedFields(allowed)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 604
+        && data.juzNumber is int && data.juzNumber >= 1 && data.juzNumber <= 30
+        && data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114
+        && itemId == data.ownerId + '_p' + string(data.pageNumber) + '_s' + string(data.surahNumber)
+        && data.surahName is string && data.surahName.size() >= 1 && data.surahName.size() <= 60
+        && data.ayahRange is string && data.ayahRange.size() >= 1 && data.ayahRange.size() <= 24
+        && data.fortressStage is string && data.fortressStage in ['sabqi', 'manzil']
+        && data.fluencyScore is int && data.fluencyScore in [1, 2, 3]
+        && data.intervalDays is int && data.intervalDays >= 1 && data.intervalDays <= 365
+        && data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000
+        && data.mistakeCount is int && data.mistakeCount >= 0 && data.mistakeCount <= 100000
+        && isValidFlaggedAyatList(data.flaggedAyat)
+        && isValidDateOrEmpty(data.lastReviewedDate) && data.lastReviewedDate != ''
+        && isValidDateOrEmpty(data.nextReviewDate) && data.nextReviewDate != ''
+        && isValidIsoTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyLog(data) {
+      let allowed = [
+        'ownerId', 'sessionType', 'title', 'xpEarned', 'accuracyScore', 'createdAt'
+      ];
+      return hasRequiredFields(allowed)
+        && hasOnlyAllowedFields(allowed)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.sessionType is string
+        && data.sessionType in [
+          'tahdhir', 'sabaq', 'sabqi', 'manzil', 'waqaf_quiz', 'mutasyabihat_drill', 'salah_rabt'
+        ]
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.xpEarned is int && data.xpEarned >= 1 && data.xpEarned <= 50
+        && data.accuracyScore is int && data.accuracyScore >= 0 && data.accuracyScore <= 100
+        && isValidIsoTimestamp(data.createdAt);
+    }
+
+    function isValidLeagueEntry(data, userId) {
+      let allowed = [
+        'ownerId', 'publicLabel', 'isPublic', 'weeklyXp', 'level', 'streakDays', 'weekKey', 'updatedAt'
+      ];
+      let profilePath = /databases/$(database)/documents/hifz_profiles/$(userId);
+      return hasRequiredFields(allowed)
+        && hasOnlyAllowedFields(allowed)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128
+        && data.publicLabel is string && data.publicLabel.size() >= 1 && data.publicLabel.size() <= 60
+        && data.isPublic is bool
+        && data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 1000000
+        && data.level is int && data.level >= 1 && data.level <= 100
+        && data.streakDays is int && data.streakDays >= 1 && data.streakDays <= 10000
+        && data.weekKey is string && data.weekKey.matches('^\\d{4}-W\\d{2}$')
+        && isValidIsoTimestamp(data.updatedAt)
+        && exists(profilePath)
+        && get(profilePath).data.leagueOptIn == data.isPublic
+        && ((get(profilePath).data.useAlias == true && data.publicLabel == get(profilePath).data.aliasName)
+          || (get(profilePath).data.useAlias == false && data.publicLabel == get(profilePath).data.displayName))
+        && get(profilePath).data.weeklyXp == data.weeklyXp
+        && get(profilePath).data.weekKey == data.weekKey
+        && get(profilePath).data.level == data.level
+        && get(profilePath).data.streakDays == data.streakDays;
+    }
+
+    match /hifz_profiles/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidHifzProfile(request.resource.data)
+        && request.resource.data.xp == 0
+        && request.resource.data.weeklyXp == 0
+        && request.resource.data.level == 1
+        && request.resource.data.streakDays == 1
+        && request.resource.data.badges.size() == 0
+        && request.resource.data.salahChecks.size() == 0
+        && request.resource.data.lastLogId == ''
+        && request.resource.data.lastStreakServer == request.time;
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidHifzProfile(request.resource.data)
+        && isValidProfileXpTransition(userId)
+        && isValidProfileStreakTransition();
+      allow delete: if isOwner(userId);
+    }
+
+    match /memorization_items/{itemId} {
+      allow get: if isAuthenticated()
+        && ((resource != null && resource.data.ownerId == request.auth.uid)
+          || (resource == null && itemId.matches('^' + request.auth.uid + '_p\\d+_s\\d+$')));
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidMemorizationItem(request.resource.data, itemId);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'pageNumber', 'surahNumber'])
+        && isValidMemorizationItem(request.resource.data, itemId);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /study_logs/{logId} {
+      allow get: if isAuthenticated() && resource != null && resource.data.ownerId == request.auth.uid;
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidStudyLog(request.resource.data)
+        && existsAfter(/databases/$(database)/documents/hifz_profiles/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/hifz_profiles/$(request.auth.uid)).data.lastLogId == logId;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /league_entries/{userId} {
+      allow get: if isOwner(userId)
+        || (isAuthenticated() && resource != null && resource.data.isPublic == true);
+      allow list: if isAuthenticated()
+        && (resource.data.isPublic == true || resource.data.ownerId == request.auth.uid);
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidLeagueEntry(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidLeagueEntry(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+  }
+}
