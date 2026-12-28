@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mutqin — UI Kit v3.0 Sculptural Editorial & Motion System</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* ============================================================== */
+    /* SCOPED SEMANTIC TOKENS — MUTQIN v3.0 (Zero :root overrides)    */
+    /* ============================================================== */
+    #mutqin-kit[data-theme="light"] {
+      --bg-canvas: #F7F5F0;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EEECE6;
+      --bg-folio: #FCFBF7;
+      --bg-dock: rgba(255, 255, 255, 0.92);
+
+      --border-hairline: rgba(28, 25, 23, 0.08);
+      --border-control: rgba(28, 25, 23, 0.14);
+      --border-strong: rgba(28, 25, 23, 0.24);
+
+      --text-primary: #1C1917;
+      --text-secondary: #57534E;
+      --text-muted: #6B6660;
+
+      /* UX-Aware Measured WCAG AAA Button Tokens */
+      --btn-primary-bg: #065F46;
+      --btn-primary-hover: #064E3B;
+      --btn-primary-fg: #FFFFFF;
+
+      --btn-caution-bg: #9A3412;
+      --btn-caution-hover: #7C2D12;
+      --btn-caution-fg: #FFFFFF;
+
+      /* Calm Pedagogical Semantic Tints */
+      --accent-tint: #E8F7F0;
+      --accent-fg: #065F46;
+      --accent-dot: #10B981;
+
+      --warm-tint: #FEF3C7;
+      --warm-fg: #92400E;
+      --warm-dot: #D97706;
+
+      --rose-tint: #FFF1F2;
+      --rose-fg: #9F1239;
+      --rose-dot: #E11D48;
+
+      --sky-tint: #EBF7FE;
+      --sky-fg: #075985;
+      --sky-dot: #0284C7;
+
+      --shadow-sculpt: 0 10px 26px -14px rgba(28, 25, 23, 0.14), 0 2px 6px -2px rgba(28, 25, 23, 0.05);
+      --shadow-card: 0 2px 8px -2px rgba(28, 25, 23, 0.06), 0 0 0 1px rgba(28, 25, 23, 0.055);
+      --shadow-float: 0 12px 28px -8px rgba(28, 25, 23, 0.16), 0 0 0 1px rgba(28, 25, 23, 0.06);
+      --shadow-pill: 0 1px 3px rgba(28, 25, 23, 0.08), 0 0 0 1px rgba(28, 25, 23, 0.05);
+    }
+
+    #mutqin-kit[data-theme="dark"] {
+      --bg-canvas: #0D110F;
+      --bg-surface: #151B18;
+      --bg-subtle: #1D2521;
+      --bg-folio: #171E1B;
+      --bg-dock: rgba(21, 27, 24, 0.92);
+
+      --border-hairline: rgba(245, 245, 244, 0.08);
+      --border-control: rgba(245, 245, 244, 0.14);
+      --border-strong: rgba(245, 245, 244, 0.24);
+
+      --text-primary: #F5F5F4;
+      --text-secondary: #A8A29E;
+      --text-muted: #8B857F;
+
+      --btn-primary-bg: #6EE7B7;
+      --btn-primary-hover: #A7F3D0;
+      --btn-primary-fg: #052E16;
+
+      --btn-caution-bg: #FDBA74;
+      --btn-caution-hover: #FED7AA;
+      --btn-caution-fg: #29150B;
+
+      --accent-tint: #162922;
+      --accent-fg: #6EE7B7;
+      --accent-dot: #34D399;
+
+      --warm-tint: #272014;
+      --warm-fg: #FCD34D;
+      --warm-dot: #FBBF24;
+
+      --rose-tint: #2A181D;
+      --rose-fg: #FDA4AF;
+      --rose-dot: #FB7185;
+
+      --sky-tint: #13222C;
+      --sky-fg: #7DD3FC;
+      --sky-dot: #38BDF8;
+
+      --shadow-sculpt: 0 14px 30px -12px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+      --shadow-card: 0 4px 12px -4px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --shadow-float: 0 16px 34px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-pill: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* ============================================================== */
+    /* 8 SCULPTURAL NON-BOXY CARD SILHOUETTES                         */
+    /* ============================================================== */
+    .card-scoop {
+      position: relative;
+      background-color: var(--bg-folio);
+      border-radius: 26px 0 24px 24px;
+      box-shadow: var(--shadow-sculpt);
+      border: 1px solid transparent;
+    }
+    .scoop-pocket {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background-color: var(--bg-canvas);
+      padding: 0 0 8px 10px;
+      border-bottom-left-radius: 20px;
+      z-index: 4;
+    }
+    .scoop-pocket::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -18px;
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle at 0 100%, transparent 17.5px, var(--bg-canvas) 18px);
+      pointer-events: none;
+    }
+    .scoop-pocket::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: -18px;
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle at 0 100%, transparent 17.5px, var(--bg-canvas) 18px);
+      pointer-events: none;
+    }
+
+    .card-leaf {
+      background-color: var(--bg-surface);
+      border-radius: 8px 26px 24px 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+
+    .card-arch {
+      background-color: var(--bg-surface);
+      border-radius: 120px 120px 20px 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+
+    .card-mushaf-crown {
+      background-color: var(--bg-folio);
+      border-radius: 36px 36px 20px 20px;
+      box-shadow: var(--shadow-sculpt);
+      border: 1px solid transparent;
+    }
+
+    .card-pointer {
+      position: relative;
+      background-color: var(--bg-surface);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+    .pointer-caret {
+      position: absolute;
+      top: -6px;
+      width: 12px;
+      height: 12px;
+      background-color: var(--bg-surface);
+      transform: translateX(-50%) rotate(45deg);
+      border-top: 1px solid var(--border-hairline);
+      border-left: 1px solid var(--border-hairline);
+      transition-property: left;
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .card-ticket {
+      position: relative;
+      background-color: var(--bg-surface);
+      border-radius: 24px;
+      box-shadow: var(--shadow-sculpt);
+      border: 1px solid transparent;
+    }
+    .ticket-cut-left,
+    .ticket-cut-right {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background-color: var(--bg-canvas);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .ticket-cut-left { left: -10px; }
+    .ticket-cut-right { right: -10px; }
+
+    .tile-clause {
+      border-radius: 24px 14px 14px 24px;
+    }
+
+    .sheet-sculpt {
+      background-color: var(--bg-surface);
+      border-radius: 28px;
+      box-shadow: var(--shadow-float);
+      border: 1px solid transparent;
+    }
+
+    /* Neutral Doc Specimen Card */
+    .kit-panel {
+      background-color: var(--bg-surface);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+
+    /* ============================================================== */
+    /* QUR'ANIC SCRIPT, WAQAF SIGN & MUSHAF ROSETTE                   */
+    /* ============================================================== */
+    .font-quran {
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+      line-height: 2.24;
+    }
+    .font-salam {
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+      line-height: 1.35;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    .ayah-rosette {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 26px;
+      height: 26px;
+      vertical-align: middle;
+      margin-inline-start: 6px;
+      color: var(--accent-fg);
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .ayah-rosette-num {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri", serif;
+      font-weight: 700;
+      line-height: 1;
+      padding-top: 1px;
+    }
+
+    .waqaf-sign {
+      display: inline-block;
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri Quran", "Amiri", "Traditional Arabic", serif;
+      color: var(--warm-fg);
+      font-size: 0.92em;
+      line-height: 1;
+      vertical-align: baseline;
+      margin-inline-start: 2px;
+      margin-inline-end: 1px;
+      font-weight: 700;
+    }
+
+    /* ============================================================== */
+    /* BUTTON SYSTEM (Exact 0.96 press scale, named properties only)  */
+    /* ============================================================== */
+    .btn-base {
+      -webkit-tap-highlight-color: transparent;
+      transition-property: transform, background-color, border-color, color, opacity;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+      cursor: pointer;
+    }
+    .btn-base:not(:disabled):active { transform: scale(0.96); }
+    .btn-base:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background-color: var(--btn-primary-bg); color: var(--btn-primary-fg); }
+    .btn-caution { background-color: var(--btn-caution-bg); color: var(--btn-caution-fg); }
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-control);
+    }
+    .btn-ghost { background-color: transparent; color: var(--text-secondary); }
+
+    @media (hover: hover) {
+      .btn-primary:hover:not(:disabled) { background-color: var(--btn-primary-hover); }
+      .btn-caution:hover:not(:disabled) { background-color: var(--btn-caution-hover); }
+      .btn-secondary:hover:not(:disabled) { border-color: var(--border-strong); background-color: var(--bg-subtle); }
+      .btn-ghost:hover:not(:disabled) { background-color: var(--bg-subtle); color: var(--text-primary); }
+    }
+
+    /* ============================================================== */
+    /* MOTION GRAPHIC PRIMITIVES (Spring Decel, Zero transition-all)  */
+    /* ============================================================== */
+    .glide-thumb {
+      transition-property: transform;
+      transition-duration: 320ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .swipe-dot {
+      height: 6px;
+      border-radius: 999px;
+      transition-property: width, background-color, opacity;
+      transition-duration: 280ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .swipe-surface {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    .swipe-surface.is-dragging { cursor: grabbing; }
+    .swipe-glide {
+      transition-property: transform, opacity;
+      transition-duration: 280ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .swipe-glide.is-dragging {
+      transition-duration: 0ms;
+      will-change: transform;
+    }
+
+    .icon-morph-stack { display: grid; place-items: center; }
+    .icon-morph-layer {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition-property: opacity, transform, filter;
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .icon-morph-layer[data-shown="true"] {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      filter: blur(0px);
+    }
+    .icon-morph-layer[data-shown="false"] {
+      opacity: 0;
+      transform: scale(0.25) rotate(-32deg);
+      filter: blur(4px);
+      pointer-events: none;
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition-property: opacity;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    .modal-backdrop[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+      transition-duration: 240ms;
+    }
+    .modal-sheet {
+      opacity: 0;
+      transform: translateY(12px) scale(0.99);
+      transition-property: opacity, transform;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    .modal-backdrop[data-open="true"] .modal-sheet {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .wave-progress-path {
+      transition-property: stroke-dashoffset;
+      transition-duration: 420ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .switch-knob {
+      transition-property: transform, background-color;
+      transition-duration: 260ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .step-bar-fill {
+      transform-origin: left center;
+      transition-property: transform, background-color;
+      transition-duration: 320ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .kit-divide > :not(:first-child) {
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translateX(14px); filter: blur(3px); }
+      to { opacity: 1; transform: translateX(0); filter: blur(0px); }
+    }
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translateX(-14px); filter: blur(3px); }
+      to { opacity: 1; transform: translateX(0); filter: blur(0px); }
+    }
+    .anim-slide-r { animation: slideFromRight 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .anim-slide-l { animation: slideFromLeft 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes wordReveal {
+      from { opacity: 0; transform: scale(0.92) translateY(3px); filter: blur(5px); }
+      to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0px); }
+    }
+    .anim-word-reveal { animation: wordReveal 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes tileLockIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(3px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+    }
+    .anim-tile-lock { animation: tileLockIn 280ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-5px); }
+      48% { transform: translateX(5px); }
+      74% { transform: translateX(-3px); }
+    }
+    .anim-shake { animation: gentleShake 320ms ease-out both; }
+
+    @keyframes checkDraw {
+      from { stroke-dashoffset: 26; }
+      to { stroke-dashoffset: 0; }
+    }
+    .svg-check-draw {
+      stroke-dasharray: 26;
+      stroke-dashoffset: 0;
+      animation: checkDraw 300ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes burstRing {
+      0% { opacity: 0.72; transform: scale(0.72); }
+      100% { opacity: 0; transform: scale(1.65); }
+    }
+    .anim-burst-ring { animation: burstRing 520ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 4px) scale(0.88); }
+      22% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -26px) scale(0.96); }
+    }
+    .anim-float-plus { animation: floatUpFade 560ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+
+    @keyframes waveAnim {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-on span {
+      transform-origin: bottom center;
+      animation: waveAnim 0.65s ease-in-out infinite;
+    }
+    .wave-on span:nth-child(2) { animation-delay: 0.12s; }
+    .wave-on span:nth-child(3) { animation-delay: 0.24s; }
+    .wave-on span:nth-child(4) { animation-delay: 0.16s; }
+    .wave-on span:nth-child(5) { animation-delay: 0.08s; }
+
+    @keyframes sonarPing {
+      0% { opacity: 0.55; transform: scale(0.95); }
+      100% { opacity: 0; transform: scale(1.85); }
+    }
+    .mic-sonar { animation: sonarPing 1.2s cubic-bezier(0.2, 0, 0, 1) infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-slide-r, .anim-slide-l, .anim-word-reveal, .anim-tile-lock, .anim-shake,
+      .anim-burst-ring, .anim-float-plus, .wave-on span, .mic-sonar, .svg-check-draw {
+        animation: none !important;
+      }
+      .glide-thumb, .swipe-glide, .icon-morph-layer, .modal-backdrop, .modal-sheet,
+      .pointer-caret, .wave-progress-path, .switch-knob, .step-bar-fill, .swipe-dot {
+        transition-duration: 80ms !important;
+      }
+      .icon-morph-layer[data-shown="false"] { transform: none; filter: none; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+
+  <div id="mutqin-kit" data-theme="light" class="min-h-screen" style="background-color: var(--bg-canvas); color: var(--text-primary);">
+
+    <!-- =============================================================== -->
+    <!-- STICKY TOP BAR                                                  -->
+    <!-- =============================================================== -->
+    <header class="sticky top-0 z-30 border-b backdrop-blur-md px-4 sm:px-8 py-3" style="background-color: var(--bg-dock); border-color: var(--border-hairline);">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Minimalist Geometric Brand Mark -->
+          <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-label="Logo Mutqin" class="shrink-0">
+            <path d="M20 4.5L22.1 6.6H25.1V9.6L27.2 11.7L25.1 13.8V16.8H22.1L20 18.9L17.9 16.8H14.9V13.8L12.8 11.7L14.9 9.6V6.6H17.9L20 4.5Z" fill="#D97706"/>
+            <path d="M9 15.5C13.2 15.5 17.2 17.4 20 20.6C22.8 17.4 26.8 15.5 31 15.5V28.5C26.8 28.5 22.8 30.2 20 33.2C17.2 30.2 13.2 28.5 9 28.5V15.5Z" stroke="#065F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="kit-brand-stroke"/>
+            <path d="M20 20.6V33.2" stroke="#065F46" stroke-width="2.6" stroke-linecap="round" class="kit-brand-stroke"/>
+            <path d="M5.5 19.5H9V29.5C13 29.5 17 31 20 33.5C23 31 27 29.5 31 29.5V19.5H34.5" stroke="#065F46" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="kit-brand-stroke"/>
+            <path d="M25.2 16.3L27.8 15.8V21.5L26.5 20.5L25.2 21.5V16.3Z" fill="#E11D48"/>
+          </svg>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-lg font-bold tracking-[-0.02em] leading-none">Mutq<span class="relative inline-block">ı<span class="w-1.5 h-1.5 rounded-full bg-[#E11D48] absolute top-[1px] left-1/2 -translate-x-1/2"></span></span>n</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full tnum" style="background-color: var(--accent-tint); color: var(--accent-fg);">UI Kit v3.0</span>
+            </div>
+            <p class="text-xs mt-0.5 truncate" style="color: var(--text-muted);">Sculptural Minimalist · WCAG AAA · Motion & Waqaf System</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Theme Toggle (Fixed width so label swap never shifts layout) -->
+          <button onclick="toggleKitTheme()" aria-label="Ganti Tema Terang atau Gelap" class="btn-base btn-secondary w-[118px] h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <span class="icon-morph-stack w-3.5 h-3.5 shrink-0">
+              <span id="kitMoonIcon" class="icon-morph-layer" data-shown="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </span>
+              <span id="kitSunIcon" class="icon-morph-layer" data-shown="false">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              </span>
+            </span>
+            <span id="kitThemeLabel">Mode Gelap</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Quick-Jump Strip -->
+      <nav aria-label="Navigasi bagian UI Kit" class="max-w-5xl mx-auto mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-medium">
+        <a href="#sec-brand" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">01 Brand</a>
+        <a href="#sec-colors" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">02 Warna & Tombol</a>
+        <a href="#sec-cards" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">03 8 Bentuk Kartu</a>
+        <a href="#sec-type" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">04 Tipografi & Waqaf</a>
+        <a href="#sec-motion" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">05 Motion & Gestur</a>
+        <a href="#sec-components" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">06 Komponen</a>
+        <a href="#sec-glossary" class="btn-base px-3 py-1 rounded-full shrink-0 whitespace-nowrap" style="background-color: var(--bg-subtle); color: var(--text-secondary);">07 Istilah Pemula</a>
+      </nav>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-8 py-7 space-y-12">
+
+      <!-- =============================================================== -->
+      <!-- 01. BRAND IDENTITY, APP ICON & ARABIC SALAM                     -->
+      <!-- =============================================================== -->
+      <section id="sec-brand" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">01 · Identitas Visual & Suara Produk</p>
+            <h1 class="text-2xl font-bold tracking-[-0.025em] mt-0.5 leading-tight">Mutqin v3 — Sculptural Editorial System</h1>
+          </div>
+          <p class="text-xs max-w-md leading-relaxed" style="color: var(--text-secondary);">
+            Kanvas alabaster hangat bebas silau, 8 siluet kartu pahatan non-kotak, kontras tombol WCAG AAA, tanda waqaf resmi Kemenag RI, dan motion graphic terukur.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Primary Lockup + Salam Rule -->
+          <div class="md:col-span-7 card-leaf p-6 flex flex-col justify-between gap-5">
+            <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+              <span>Primary Horizontal Lockup</span>
+              <span dir="rtl" lang="ar" class="font-salam text-base px-2.5 py-0.5 rounded-full" style="background-color: var(--bg-subtle); color: var(--text-primary);">السَّلَامُ عَلَيْكُمْ</span>
+            </div>
+
+            <div class="flex items-center justify-center gap-4 py-2">
+              <svg width="62" height="62" viewBox="0 0 40 40" fill="none" class="shrink-0">
+                <path d="M20 4.5L22.1 6.6H25.1V9.6L27.2 11.7L25.1 13.8V16.8H22.1L20 18.9L17.9 16.8H14.9V13.8L12.8 11.7L14.9 9.6V6.6H17.9L20 4.5Z" fill="#D97706"/>
+                <path d="M9 15.5C13.2 15.5 17.2 17.4 20 20.6C22.8 17.4 26.8 15.5 31 15.5V28.5C26.8 28.5 22.8 30.2 20 33.2C17.2 30.2 13.2 28.5 9 28.5V15.5Z" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M20 20.6V33.2" stroke="#10B981" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M5.5 19.5H9V29.5C13 29.5 17 31 20 33.5C23 31 27 29.5 31 29.5V19.5H34.5" stroke="#10B981" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M25.2 16.3L27.8 15.8V21.5L26.5 20.5L25.2 21.5V16.3Z" fill="#E11D48"/>
+              </svg>
+              <div>
+                <div class="text-4xl font-bold tracking-[-0.025em] leading-none">
+                  Mutq<span class="relative inline-block">ı<span class="w-2.5 h-2.5 rounded-full bg-[#E11D48] absolute top-[1px] left-1/2 -translate-x-1/2"></span></span>n
+                </div>
+                <p class="text-xs tracking-[0.12em] uppercase mt-1.5 font-medium" style="color: var(--text-muted);">Benteng Lima · Mobile Tahfidz</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 text-xs pt-3 border-t" style="border-color: var(--border-hairline); color: var(--text-secondary);">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-dot);"></span>Mushaf Terbuka</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--warm-dot);"></span>Rub’ al-Hizb</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--rose-dot);"></span>Pita Penanda</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--sky-dot);"></span>Salam Arab Asli</span>
+            </div>
+          </div>
+
+          <!-- PWA App Icon Variants -->
+          <div class="md:col-span-5 kit-panel p-6 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+              <span>PWA App Icon Variants</span>
+              <span class="tnum">Radius 22.5%</span>
+            </div>
+            <div class="flex items-center justify-around gap-4 py-1">
+              <div class="flex flex-col items-center gap-2">
+                <div class="w-20 h-20 rounded-[18px] bg-[#FCFBF7] flex items-center justify-center" style="border: 1px solid rgba(28,25,23,0.08); box-shadow: 0 8px 20px -4px rgba(28,25,23,0.12);">
+                  <svg width="46" height="46" viewBox="0 0 40 40" fill="none">
+                    <path d="M20 4.5L22.1 6.6H25.1V9.6L27.2 11.7L25.1 13.8V16.8H22.1L20 18.9L17.9 16.8H14.9V13.8L12.8 11.7L14.9 9.6V6.6H17.9L20 4.5Z" fill="#D97706"/>
+                    <path d="M9 15.5C13.2 15.5 17.2 17.4 20 20.6C22.8 17.4 26.8 15.5 31 15.5V28.5C26.8 28.5 22.8 30.2 20 33.2C17.2 30.2 13.2 28.5 9 28.5V15.5Z" stroke="#065F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M20 20.6V33.2" stroke="#065F46" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M5.5 19.5H9V29.5C13 29.5 17 31 20 33.5C23 31 27 29.5 31 29.5V19.5H34.5" stroke="#065F46" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M25.2 16.3L27.8 15.8V21.5L26.5 20.5L25.2 21.5V16.3Z" fill="#E11D48"/>
+                  </svg>
+                </div>
+                <span class="text-xs font-medium" style="color: var(--text-secondary);">Folio Light</span>
+              </div>
+              <div class="flex flex-col items-center gap-2">
+                <div class="w-20 h-20 rounded-[18px] bg-[#0D110F] flex items-center justify-center" style="border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 20px -4px rgba(0,0,0,0.4);">
+                  <svg width="46" height="46" viewBox="0 0 40 40" fill="none">
+                    <path d="M20 4.5L22.1 6.6H25.1V9.6L27.2 11.7L25.1 13.8V16.8H22.1L20 18.9L17.9 16.8H14.9V13.8L12.8 11.7L14.9 9.6V6.6H17.9L20 4.5Z" fill="#FBBF24"/>
+                    <path d="M9 15.5C13.2 15.5 17.2 17.4 20 20.6C22.8 17.4 26.8 15.5 31 15.5V28.5C26.8 28.5 22.8 30.2 20 33.2C17.2 30.2 13.2 28.5 9 28.5V15.5Z" stroke="#6EE7B7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M20 20.6V33.2" stroke="#6EE7B7" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M5.5 19.5H9V29.5C13 29.5 17 31 20 33.5C23 31 27 29.5 31 29.5V19.5H34.5" stroke="#6EE7B7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M25.2 16.3L27.8 15.8V21.5L26.5 20.5L25.2 21.5V16.3Z" fill="#FB7185"/>
+                  </svg>
+                </div>
+                <span class="text-xs font-medium" style="color: var(--text-secondary);">Obsidian Moss</span>
+              </div>
+            </div>
+            <p class="text-xs pt-3 border-t leading-relaxed" style="border-color: var(--border-hairline); color: var(--text-muted);">
+              Aturan Tenang: 90% ruang netral kertas hangat, 10% warna aksen semantik. Maksimal 1 tombol solid per layar.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 02. SEMANTIC COLOR PALETTE & WCAG AAA BUTTON SYSTEM             -->
+      <!-- =============================================================== -->
+      <section id="sec-colors" class="space-y-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">02 · Warna Semantik & Pewarnaan Tombol UX</p>
+          <h2 class="text-xl font-bold tracking-[-0.02em] mt-0.5">Palet Tenang & Kontras Tombol Terukur (WCAG AAA)</h2>
+        </div>
+
+        <!-- Neutral Surfaces Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="kit-panel p-3.5 space-y-2.5">
+            <div class="h-12 rounded-[14px] border" style="background-color: var(--bg-canvas); border-color: var(--border-control);"></div>
+            <div>
+              <p class="font-bold">Warm Alabaster Canvas</p>
+              <p class="font-mono tnum mt-0.5" style="color: var(--text-muted);">L #F7F5F0 · D #0D110F</p>
+              <p class="mt-0.5" style="color: var(--text-secondary);">--bg-canvas</p>
+            </div>
+          </div>
+          <div class="kit-panel p-3.5 space-y-2.5">
+            <div class="h-12 rounded-[14px] border" style="background-color: var(--bg-surface); border-color: var(--border-control);"></div>
+            <div>
+              <p class="font-bold">Elevated Card Surface</p>
+              <p class="font-mono tnum mt-0.5" style="color: var(--text-muted);">L #FFFFFF · D #151B18</p>
+              <p class="mt-0.5" style="color: var(--text-secondary);">--bg-surface</p>
+            </div>
+          </div>
+          <div class="kit-panel p-3.5 space-y-2.5">
+            <div class="h-12 rounded-[14px] border" style="background-color: var(--bg-folio); border-color: var(--border-control);"></div>
+            <div>
+              <p class="font-bold">Mushaf Folio Paper</p>
+              <p class="font-mono tnum mt-0.5" style="color: var(--text-muted);">L #FCFBF7 · D #171E1B</p>
+              <p class="mt-0.5" style="color: var(--text-secondary);">--bg-folio</p>
+            </div>
+          </div>
+          <div class="kit-panel p-3.5 space-y-2.5">
+            <div class="h-12 rounded-[14px] border" style="background-color: var(--bg-subtle); border-color: var(--border-control);"></div>
+            <div>
+              <p class="font-bold">Subtle Control Well</p>
+              <p class="font-mono tnum mt-0.5" style="color: var(--text-muted);">L #EEECE6 · D #1D2521</p>
+              <p class="mt-0.5" style="color: var(--text-secondary);">--bg-subtle</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Pedagogical Accent Families -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+          <!-- Accent Emerald -->
+          <div class="kit-panel p-4 space-y-3">
+            <div class="h-14 rounded-[14px] p-3 flex items-end justify-between" style="background-color: var(--btn-primary-bg); color: var(--btn-primary-fg);">
+              <span class="font-bold">Deep Forest / Mint</span>
+              <span class="font-mono tnum">7.9:1 AAA</span>
+            </div>
+            <div class="space-y-1">
+              <p class="font-bold">Aksi Utama · Sabaq (Hafal)</p>
+              <p class="leading-relaxed" style="color: var(--text-secondary);">Light <code class="tnum">#065F46</code> / Dark <code class="tnum">#6EE7B7</code>. Menandai hafalan mantap & CTA utama.</p>
+            </div>
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-full font-semibold" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-dot);"></span>--accent-tint</span>
+              <span class="tnum">AAA ✓</span>
+            </div>
+          </div>
+
+          <!-- Warm Amber / Caution -->
+          <div class="kit-panel p-4 space-y-3">
+            <div class="h-14 rounded-[14px] p-3 flex items-end justify-between" style="background-color: var(--btn-caution-bg); color: var(--btn-caution-fg);">
+              <span class="font-bold">Warm Amber / Clay</span>
+              <span class="font-mono tnum">7.2:1 AAA</span>
+            </div>
+            <div class="space-y-1">
+              <p class="font-bold">Sabqi · Waqaf · Jeda Ayat</p>
+              <p class="leading-relaxed" style="color: var(--text-secondary);">Tombol caution <code class="tnum">#9A3412</code> / <code class="tnum">#FDBA74</code>, tanda waqaf resmi, dan zona ulang 7 hari.</p>
+            </div>
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-full font-semibold" style="background-color: var(--warm-tint); color: var(--warm-fg);">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--warm-dot);"></span>--warm-tint</span>
+              <span class="tnum">AA+ ✓</span>
+            </div>
+          </div>
+
+          <!-- Coral Rose -->
+          <div class="kit-panel p-4 space-y-3">
+            <div class="h-14 rounded-[14px] p-3 flex items-end justify-between text-white" style="background-color: #9F1239;">
+              <span class="font-bold">Muted Rose</span>
+              <span class="font-mono tnum">7.7:1 AAA</span>
+            </div>
+            <div class="space-y-1">
+              <p class="font-bold">Mutasyabihat · Rekam</p>
+              <p class="leading-relaxed" style="color: var(--text-secondary);">Sorotan ayat mirip, hukum Mad 4–5 harakat, pita pembatas buku, dan status mikrofon.</p>
+            </div>
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-full font-semibold" style="background-color: var(--rose-tint); color: var(--rose-fg);">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--rose-dot);"></span>--rose-tint</span>
+              <span class="tnum">AAA ✓</span>
+            </div>
+          </div>
+
+          <!-- Calm Sky -->
+          <div class="kit-panel p-4 space-y-3">
+            <div class="h-14 rounded-[14px] p-3 flex items-end justify-between text-white" style="background-color: #075985;">
+              <span class="font-bold">Calm Sky</span>
+              <span class="font-mono tnum">7.5:1 AAA</span>
+            </div>
+            <div class="space-y-1">
+              <p class="font-bold">Udzur Syar’i · Tahdhir</p>
+              <p class="leading-relaxed" style="color: var(--text-secondary);">Pelindung catatan harian saat sakit, safar, atau haid serta simakan malam.</p>
+            </div>
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-full font-semibold" style="background-color: var(--sky-tint); color: var(--sky-fg);">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--sky-dot);"></span>--sky-tint</span>
+              <span class="tnum">AAA ✓</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- UX-Aware Button Hierarchy & Fixed-Width Toggle Rule -->
+        <div class="kit-panel p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold">Hierarki Tombol & Aturan Ukuran Tetap (Zero Layout Shift)</p>
+              <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Semua tombol memakai bentuk pill penuh, press scale <code class="tnum">0.96</code>, transisi properti eksplisit (tanpa <code class="tnum">transition-all</code>), dan lebar tetap pada tombol toggle label.</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full tnum" style="background-color: var(--bg-subtle); color: var(--text-secondary);">Max 1 Solid CTA / Layar</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-1">
+            <!-- 4 Tiers -->
+            <div class="md:col-span-7 space-y-2.5">
+              <p class="text-xs font-semibold" style="color: var(--text-muted);">4 Tingkat Penekanan Tombol</p>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button class="btn-base btn-primary h-10 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5">
+                  <span>Primary (AAA)</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
+                <button class="btn-base btn-caution h-10 px-4 rounded-full text-xs font-semibold">Caution (Jeda)</button>
+                <button class="btn-base btn-secondary h-10 px-4 rounded-full text-xs font-semibold">Secondary</button>
+                <button class="btn-base btn-ghost h-10 px-3.5 rounded-full text-xs font-semibold">Ghost</button>
+                <button disabled class="btn-base btn-primary h-10 px-4 rounded-full text-xs font-semibold">Disabled</button>
+              </div>
+            </div>
+
+            <!-- Fixed-Size Toggle Demo (Matches Hafal Tab Fix) -->
+            <div class="md:col-span-5 p-3.5 rounded-[18px] space-y-2.5" style="background-color: var(--bg-subtle);">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold">Demo Ukuran Tetap (Klik Uji)</span>
+                <span class="font-mono tnum" style="color: var(--text-muted);">138×40px</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleDemoPlay()" class="btn-base btn-secondary w-[138px] h-10 px-3 shrink-0 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <span class="icon-morph-stack w-3.5 h-3.5 shrink-0">
+                    <span id="demoPlayIcon" class="icon-morph-layer" data-shown="true">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    </span>
+                    <span id="demoPauseIcon" class="icon-morph-layer" data-shown="false">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                    </span>
+                  </span>
+                  <span id="demoPlayLabel">Putar Bacaan</span>
+                </button>
+                <button onclick="cycleDemoRec()" class="btn-base btn-secondary w-[128px] h-10 px-3 shrink-0 rounded-full text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap" id="demoRecBtn">Rekam Suara</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 03. 8 SCULPTURAL NON-BOXY CARD SILHOUETTES & SPACING            -->
+      <!-- =============================================================== -->
+      <section id="sec-cards" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">03 · Siluet Kartu Pahatan & Ritme Ruang</p>
+            <h2 class="text-xl font-bold tracking-[-0.02em] mt-0.5">8 Bentuk Kartu Non-Kotak (Sculptural Hierarchy)</h2>
+          </div>
+          <p class="text-xs max-w-md leading-relaxed" style="color: var(--text-secondary);">
+            Setiap jenis konten memiliki geometri sendiri agar layar langsung terbaca secara visual tanpa perlu garis pembatas berlebih.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <!-- 1. Concave Corner-Scoop -->
+          <div class="card-scoop p-4 pt-5 min-h-[146px] flex flex-col justify-between">
+            <div class="scoop-pocket">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full font-semibold tnum" style="background-color: var(--bg-surface); color: var(--text-secondary); box-shadow: var(--shadow-pill);">~12 mnt</span>
+            </div>
+            <div class="pr-16 space-y-1">
+              <p class="font-bold text-sm">1. Corner-Scoop Hero</p>
+              <p style="color: var(--text-secondary);">Dek Pagi / Siang / Malam dengan ceruk fillet cekung ganda.</p>
+            </div>
+            <p class="font-mono tnum pt-2" style="color: var(--text-muted);">.card-scoop · 26 0 24 24</p>
+          </div>
+
+          <!-- 2. Open Book-Leaf -->
+          <div class="card-leaf p-4 relative min-h-[146px] flex flex-col justify-between">
+            <svg class="pointer-events-none absolute top-0 right-5 w-4 h-6" viewBox="0 0 20 28" fill="none" aria-hidden="true">
+              <path d="M0 0H20V26L10 20L0 26V0Z" fill="#E11D48" opacity="0.88"/>
+            </svg>
+            <div class="pr-6 space-y-1">
+              <p class="font-bold text-sm">2. Open Book-Leaf</p>
+              <p style="color: var(--text-secondary);">Sudut punggung buku tajam (8px) + pita pembatas Coral untuk kartu Hafal & Shalat.</p>
+            </div>
+            <p class="font-mono tnum pt-2" style="color: var(--text-muted);">.card-leaf · 8 26 24 20</p>
+          </div>
+
+          <!-- 3. Mihrab Dome Arch -->
+          <div class="card-arch p-4 pt-6 min-h-[146px] flex flex-col items-center justify-between text-center">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold tnum" style="background-color: var(--accent-tint); color: var(--accent-fg);">68%</div>
+            <div class="space-y-0.5">
+              <p class="font-bold text-sm">3. Mihrab Arch</p>
+              <p style="color: var(--text-secondary);">Kubah arsitektur untuk ring target & catatan harian.</p>
+            </div>
+            <p class="font-mono tnum" style="color: var(--text-muted);">.card-arch · 120 120 20 20</p>
+          </div>
+
+          <!-- 4. Arched Mushaf Crown -->
+          <div class="card-mushaf-crown p-4 pt-5 min-h-[146px] flex flex-col justify-between">
+            <div class="space-y-1 text-center">
+              <p class="font-bold text-sm">4. Mushaf Crown</p>
+              <p style="color: var(--text-secondary);">Lengkungan lembut 36px di puncak untuk folio Mushaf 604 halaman.</p>
+            </div>
+            <p class="font-mono tnum text-center pt-2" style="color: var(--text-muted);">.card-mushaf-crown · 36 36 20 20</p>
+          </div>
+
+          <!-- 5. Speech-Pointer Capsule -->
+          <div class="pt-2 flex flex-col">
+            <div class="card-pointer p-4 min-h-[138px] flex flex-col justify-between flex-1">
+              <span class="pointer-caret" style="left: 34%;"></span>
+              <div class="space-y-1">
+                <p class="font-bold text-sm">5. Pointer Capsule</p>
+                <p style="color: var(--text-secondary);">Penunjuk segitiga bergeser mulus mengikuti orb Benteng Lima aktif.</p>
+              </div>
+              <p class="font-mono tnum pt-2" style="color: var(--text-muted);">.card-pointer · caret 300ms</p>
+            </div>
+          </div>
+
+          <!-- 6. Perforated Notched Ticket -->
+          <div class="card-ticket p-4 min-h-[146px] flex flex-col justify-between" style="background-color: var(--bg-folio);">
+            <span class="ticket-cut-left top-1/2 -translate-y-1/2"></span>
+            <span class="ticket-cut-right top-1/2 -translate-y-1/2"></span>
+            <div class="px-1 space-y-1">
+              <p class="font-bold text-sm">6. Notched Ticket</p>
+              <p style="color: var(--text-secondary);">Takik setengah lingkaran di sisi untuk zona susun kuis & halaman fokus.</p>
+            </div>
+            <p class="font-mono tnum px-1 pt-2" style="color: var(--text-muted);">.card-ticket · 24px + cut 20px</p>
+          </div>
+
+          <!-- 7. Interlocking Clause Tile -->
+          <div class="kit-panel p-4 min-h-[146px] flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <p class="font-bold text-sm">7. Clause Tile & Drop Pill</p>
+              <div class="tile-clause px-3 py-2 border flex items-center justify-between gap-2" style="background-color: var(--bg-folio); border-color: var(--border-control);">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium" style="background-color: var(--bg-subtle); color: var(--text-secondary);">Waqaf</span>
+                <span dir="rtl" class="font-quran text-base leading-normal">ٱلْحَىُّ ٱلْقَيُّومُ<span class="waqaf-sign">&nbsp;ۚ</span></span>
+              </div>
+            </div>
+            <p class="font-mono tnum pt-2" style="color: var(--text-muted);">.tile-clause · 24 14 14 24</p>
+          </div>
+
+          <!-- 8. Soft Pebble Modal Sheet -->
+          <div class="sheet-sculpt p-4 min-h-[146px] flex flex-col justify-between">
+            <div class="space-y-1">
+              <p class="font-bold text-sm">8. Pebble Modal Sheet</p>
+              <p style="color: var(--text-secondary);">Radius 28px. Wajib tertutup otomatis saat mengetuk area luar atau tombol <code class="tnum">Esc</code>.</p>
+            </div>
+            <button onclick="openKitModal()" class="btn-base btn-secondary h-8 px-3 rounded-full text-xs font-semibold w-fit">Coba Modal</button>
+          </div>
+        </div>
+
+        <!-- Proportional Spacing Scale -->
+        <div class="kit-panel p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-sm">Skala Whitespace Proporsional (Anti-Sesak & Anti-Terlalu Renggang)</span>
+            <span class="font-mono tnum" style="color: var(--text-muted);">Base Grid 4px</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+            <div class="p-3 rounded-[14px] space-y-1.5" style="background-color: var(--bg-subtle);">
+              <div class="h-1.5 rounded-full w-3" style="background-color: var(--accent-dot);"></div>
+              <p class="font-bold tnum">4–6 px</p>
+              <p style="color: var(--text-secondary);">Label ↔ subteks, jarak ikon & teks</p>
+            </div>
+            <div class="p-3 rounded-[14px] space-y-1.5" style="background-color: var(--bg-subtle);">
+              <div class="h-1.5 rounded-full w-6" style="background-color: var(--accent-dot);"></div>
+              <p class="font-bold tnum">8–12 px</p>
+              <p style="color: var(--text-secondary);">Antar tombol, chip, baris kuis</p>
+            </div>
+            <div class="p-3 rounded-[14px] space-y-1.5" style="background-color: var(--bg-subtle);">
+              <div class="h-1.5 rounded-full w-10" style="background-color: var(--accent-dot);"></div>
+              <p class="font-bold tnum">16 px</p>
+              <p style="color: var(--text-secondary);">Padding kartu sekunder & gap seksi</p>
+            </div>
+            <div class="p-3 rounded-[14px] space-y-1.5" style="background-color: var(--bg-subtle);">
+              <div class="h-1.5 rounded-full w-14" style="background-color: var(--accent-dot);"></div>
+              <p class="font-bold tnum">20 px</p>
+              <p style="color: var(--text-secondary);">Padding kartu hero & folio Mushaf</p>
+            </div>
+            <div class="p-3 rounded-[14px] space-y-1.5 col-span-2 sm:col-span-1" style="background-color: var(--bg-subtle);">
+              <div class="h-1.5 rounded-full w-20" style="background-color: var(--accent-dot);"></div>
+              <p class="font-bold tnum">24 px</p>
+              <p style="color: var(--text-secondary);">Jarak antar grup utama di beranda</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 04. TYPOGRAPHY, RASM UTSMANI & KEMENAG RI WAQAF ANATOMY         -->
+      <!-- =============================================================== -->
+      <section id="sec-type" class="space-y-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">04 · Tipografi, Rasm Utsmani & Tanda Waqaf Akhir Ayat</p>
+          <h2 class="text-xl font-bold tracking-[-0.02em] mt-0.5">Standar Mushaf Indonesia (Kemenag RI) & Skala UI Bersih</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- UI Typography Scale -->
+          <div class="md:col-span-5 kit-panel p-5 space-y-3">
+            <p class="text-xs font-semibold" style="color: var(--text-muted);">Skala UI (Lantai Teks ≥ 12px · Tabular Numerals)</p>
+            <div class="kit-divide">
+              <div class="py-2.5 flex items-baseline justify-between gap-2">
+                <span dir="rtl" lang="ar" class="font-salam text-[18px]">السَّلَامُ عَلَيْكُمْ</span>
+                <span class="text-xs font-mono tnum shrink-0" style="color: var(--text-muted);">.font-salam · 17px</span>
+              </div>
+              <div class="py-2.5 flex items-baseline justify-between gap-2">
+                <span class="text-2xl font-bold tracking-[-0.025em] leading-tight">QS. An-Naba’</span>
+                <span class="text-xs font-mono tnum shrink-0" style="color: var(--text-muted);">24px / 700</span>
+              </div>
+              <div class="py-2.5 flex items-baseline justify-between gap-2">
+                <span class="text-lg font-bold tracking-[-0.02em]">Uji Urutan Ayat</span>
+                <span class="text-xs font-mono tnum shrink-0" style="color: var(--text-muted);">18px / 700</span>
+              </div>
+              <div class="py-2.5 flex items-baseline justify-between gap-2">
+                <span class="text-sm font-semibold">Benteng Lima Hari Ini</span>
+                <span class="text-xs font-mono tnum shrink-0" style="color: var(--text-muted);">14px / 600</span>
+              </div>
+              <div class="py-2.5 flex items-baseline justify-between gap-2">
+                <span class="text-xs font-medium tnum" style="color: var(--text-secondary);">Hal. 582 · 14 hari · 7 / 10 kali</span>
+                <span class="text-xs font-mono tnum shrink-0" style="color: var(--text-muted);">12px / tnum</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sacred Script + Official Kemenag RI Waqaf & Rosette Anatomy -->
+          <div class="md:col-span-7 card-mushaf-crown p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold" style="color: var(--text-muted);">Anatomi Ayat + Waqaf Akhir Ayat Kemenag RI + Rosette 8-Sudut</span>
+              <button onclick="toggleKitTajwid()" id="kitTajwidBtn" class="btn-base btn-secondary px-3 py-1 rounded-full text-xs font-medium">Tajwid: Aktif</button>
+            </div>
+
+            <div id="kitQuranSpecimen" dir="rtl" class="font-quran text-2xl sm:text-3xl text-right py-1 leading-[2.3]"></div>
+
+            <!-- Tajwid & Waqaf Key -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t text-xs" style="border-color: var(--border-hairline);">
+              <div class="flex flex-wrap items-center gap-3" style="color: var(--text-secondary);">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-dot);"></span>Dengung</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--rose-dot);"></span>Panjang 4–5</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--warm-dot);"></span>Panjang Akhir</span>
+              </div>
+              <span class="font-mono tnum" style="color: var(--text-muted);">line-height: 2.28</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-[14px] space-y-1" style="background-color: var(--bg-surface); border: 1px solid var(--border-hairline);">
+                <p class="font-bold">Waqaf Akhir Ayat (<code class="tnum">.waqaf-sign</code>)</p>
+                <p class="leading-relaxed" style="color: var(--text-secondary);">Memakai basis <code class="tnum">&amp;nbsp;</code> agar tanda <strong class="font-quran text-base" style="color: var(--warm-fg);">&nbsp;ۚ &nbsp;ۙ &nbsp;ۗ</strong> tampil bersih di atas garis dasar tanpa lingkaran putus-putus (<code class="tnum">◌</code>).</p>
+              </div>
+              <div class="p-3 rounded-[14px] space-y-1" style="background-color: var(--bg-surface); border: 1px solid var(--border-hairline);">
+                <p class="font-bold">Ornamen Nomor Ayat (<code class="tnum">.ayah-rosette</code>)</p>
+                <p class="leading-relaxed" style="color: var(--text-secondary);">SVG bintang 8-sudut 26×26px menggantikan kurung mentah, wajib tampil di semua halaman (Hafal, Uji, Mushaf, Mutasyabihat).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 05. MOTION GRAPHIC SYSTEM & TWO-ZONE SWIPE ARCHITECTURE         -->
+      <!-- =============================================================== -->
+      <section id="sec-motion" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">05 · Motion Graphic & Interaksi Gestur</p>
+            <h2 class="text-xl font-bold tracking-[-0.02em] mt-0.5">Gerak Fungsional Saat State Berubah (Interaktif)</h2>
+          </div>
+          <p class="text-xs max-w-md leading-relaxed" style="color: var(--text-secondary);">
+            Kurva <code class="tnum">cubic-bezier(0.2, 0, 0, 1)</code>, keluar lebih cepat (150ms) dari masuk (260–320ms), properti bernama eksplisit, dan aman <code class="tnum">prefers-reduced-motion</code>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Motion Primitives Interactive Triggers -->
+          <div class="lg:col-span-6 kit-panel p-5 space-y-4">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-sm">Primitif Motion (Klik untuk Memutar)</span>
+              <span class="font-mono tnum" style="color: var(--text-muted);">GPU transform + opacity</span>
+            </div>
+
+            <!-- 1. Gliding Segmented Pill -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+                <span>Gliding Segmented Pill (320ms)</span>
+                <span class="tnum font-mono">translateX(idx × 100%)</span>
+              </div>
+              <div class="relative grid grid-cols-3 p-1 rounded-full text-xs font-semibold" style="background-color: var(--bg-subtle);">
+                <span id="kitSegThumb" class="glide-thumb pointer-events-none absolute top-1 bottom-1 left-1 rounded-full" style="width: calc((100% - 8px) / 3); background-color: var(--bg-surface); box-shadow: var(--shadow-pill);"></span>
+                <button onclick="setKitSeg(0)" id="kseg-0" class="btn-base relative z-10 py-1.5 rounded-full text-center">Pagi</button>
+                <button onclick="setKitSeg(1)" id="kseg-1" class="btn-base relative z-10 py-1.5 rounded-full text-center">Siang</button>
+                <button onclick="setKitSeg(2)" id="kseg-2" class="btn-base relative z-10 py-1.5 rounded-full text-center">Malam</button>
+              </div>
+            </div>
+
+            <!-- 2. Milestone Burst + Float +1 + Equalizer + Shake -->
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-[16px] space-y-2 relative" style="background-color: var(--bg-subtle);">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">Tikrar Burst</span>
+                  <span id="kitTikrarCount" class="font-bold tnum relative" style="color: var(--accent-fg);">7 / 10</span>
+                </div>
+                <button onclick="triggerTikrarDemo()" class="btn-base btn-primary relative w-full h-9 rounded-full text-xs font-semibold overflow-visible">
+                  <span id="kitFloatPlus" class="hidden pointer-events-none absolute left-1/2 -top-2 px-2 py-0.5 rounded-full text-[11px] font-bold" style="background-color: var(--accent-tint); color: var(--accent-fg);">+1</span>
+                  Catat (+1)
+                </button>
+              </div>
+
+              <div class="p-3 rounded-[16px] space-y-2" style="background-color: var(--bg-subtle);">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold">Error Shake</span>
+                  <span class="font-mono tnum" style="color: var(--text-muted);">320ms</span>
+                </div>
+                <button id="kitShakeBtn" onclick="triggerShakeDemo()" class="btn-base btn-secondary w-full h-9 rounded-full text-xs font-semibold">Uji Salah Urut</button>
+              </div>
+
+              <div class="p-3 rounded-[16px] flex items-center justify-between gap-2" style="background-color: var(--bg-subtle);">
+                <div>
+                  <p class="font-semibold">Audio Wave</p>
+                  <p style="color: var(--text-muted);">5-bar EQ</p>
+                </div>
+                <div class="wave-on flex items-end gap-0.5 h-4" aria-hidden="true">
+                  <span class="w-1 rounded-full h-2" style="background-color: var(--accent-dot);"></span>
+                  <span class="w-1 rounded-full h-3.5" style="background-color: var(--accent-dot);"></span>
+                  <span class="w-1 rounded-full h-2.5" style="background-color: var(--accent-dot);"></span>
+                  <span class="w-1 rounded-full h-3" style="background-color: var(--accent-dot);"></span>
+                  <span class="w-1 rounded-full h-1.5" style="background-color: var(--accent-dot);"></span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-[16px] flex items-center justify-between gap-2" style="background-color: var(--bg-subtle);">
+                <div>
+                  <p class="font-semibold">Mic Sonar</p>
+                  <p style="color: var(--text-muted);">1.2s ping</p>
+                </div>
+                <div class="relative w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background-color: var(--rose-tint); color: var(--rose-fg);">
+                  <span class="pointer-events-none absolute inset-0 rounded-full mic-sonar" style="border: 1.5px solid var(--rose-dot);"></span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Interactive Two-Zone Swipe Sandbox (Hafal Page Spec) -->
+          <div class="lg:col-span-6 space-y-2.5">
+            <div class="flex items-center justify-between text-xs px-1">
+              <span class="font-bold text-sm">Demo Gestur Dua Zona (Halaman Hafal)</span>
+              <span style="color: var(--text-muted);">Gulir ayat vs gulir kartu</span>
+            </div>
+
+            <!-- Outer Card: Swipe = Change Stage -->
+            <div id="kitSwipeCard" class="card-leaf swipe-surface swipe-glide p-4 space-y-3 relative overflow-x-clip" style="background-color: var(--bg-folio);">
+              <svg class="pointer-events-none absolute top-0 right-5 w-4 h-6" viewBox="0 0 20 28" fill="none" aria-hidden="true">
+                <path d="M0 0H20V26L10 20L0 26V0Z" fill="#E11D48" opacity="0.88"/>
+              </svg>
+
+              <!-- 4-Step Mini Bar -->
+              <div class="grid grid-cols-4 gap-1.5 pr-6 text-xs" id="kitStageBar"></div>
+
+              <!-- Inner Zone A: Swipe here = Change Ayah -->
+              <div id="kitVerseZone" class="swipe-surface rounded-[16px] p-3 border border-dashed space-y-1.5 overflow-x-clip" style="background-color: var(--bg-surface); border-color: var(--border-control);">
+                <div class="flex items-center justify-between text-xs" style="color: var(--text-muted);">
+                  <span class="font-semibold" style="color: var(--accent-fg);">Zona Ayat → Geser ganti ayat</span>
+                  <span id="kitAyahTag" class="tnum font-semibold">Ayat 1 / 3</span>
+                </div>
+                <div id="kitVerseText" dir="rtl" class="swipe-glide font-quran text-2xl sm:text-3xl text-center py-1"></div>
+                <div id="kitAyahDots" class="flex items-center justify-center gap-1.5"></div>
+              </div>
+
+              <!-- Outer Zone B Footer -->
+              <div class="flex items-center justify-between text-xs pt-0.5">
+                <span style="color: var(--text-secondary);">Zona Kartu → Geser pindah tahap (<strong id="kitStageName">Dengar</strong>)</span>
+                <div id="kitStageDots" class="flex items-center gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 06. INTERACTIVE COMPONENT LIBRARY                               -->
+      <!-- =============================================================== -->
+      <section id="sec-components" class="space-y-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">06 · Pustaka Komponen Inti v3</p>
+          <h2 class="text-xl font-bold tracking-[-0.02em] mt-0.5">Komponen Siap Pakai (Silakan Klik & Uji)</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- A. Frameless Benteng Lima Wave Rail + Gliding Pointer Caret -->
+          <div class="kit-panel p-5 space-y-4">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-sm">Benteng Lima — Frameless Wave Rail</span>
+              <span class="font-semibold tnum" style="color: var(--accent-fg);">3 / 5 selesai</span>
+            </div>
+
+            <div class="relative pt-1">
+              <svg class="pointer-events-none absolute left-[10%] right-[10%] top-[20px] w-[80%] h-7 overflow-visible" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M 0 14 Q 30 2, 60 14 T 120 14 T 180 14 T 240 14" fill="none" stroke="var(--border-control)" stroke-width="2" stroke-linecap="round"/>
+                <path id="kitWaveFill" class="wave-progress-path" d="M 0 14 Q 30 2, 60 14 T 120 14 T 180 14 T 240 14" fill="none" stroke="var(--btn-primary-bg)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="195"/>
+              </svg>
+              <div id="kitWaveOrbs" class="relative z-10 grid grid-cols-5 gap-1"></div>
+            </div>
+
+            <div class="card-pointer p-3.5 text-xs" style="background-color: var(--bg-folio);">
+              <span id="kitPointerCaret" class="pointer-caret" style="left: 30%; background-color: var(--bg-folio);"></span>
+              <div id="kitStepExplain" class="flex items-center justify-between gap-2"></div>
+            </div>
+          </div>
+
+          <!-- B. Multi-Line Safe Waqaf Puzzle Drop Zone & Clause Tile -->
+          <div class="kit-panel p-5 space-y-3.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-sm">Kuis Susun Penggalan (Multi-Line Safe)</span>
+              <button onclick="resetKitPuzzle()" class="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium">Ulangi</button>
+            </div>
+
+            <div class="p-3 rounded-[18px] border border-dashed space-y-2" style="background-color: var(--bg-folio); border-color: var(--border-control);" id="kitPuzzleDrop"></div>
+
+            <div id="kitPuzzlePool" class="space-y-2"></div>
+          </div>
+
+          <!-- C. Floating Pill Bottom Dock & Tactile Opt-In Controls -->
+          <div class="kit-panel p-5 space-y-4">
+            <p class="text-sm font-bold">Navigasi Dock Mengambang & Kontrol Privasi</p>
+
+            <!-- Floating Pill Dock -->
+            <div class="relative grid grid-cols-5 p-1.5 rounded-full" style="background-color: var(--bg-subtle); box-shadow: var(--shadow-pill);">
+              <span id="kitDockThumb" class="glide-thumb pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-full" style="width: calc((100% - 12px) / 5); background-color: var(--accent-tint);"></span>
+              <button onclick="setKitDock(0)" id="kdock-0" class="btn-base relative z-10 py-2 rounded-full text-xs font-semibold">Hari Ini</button>
+              <button onclick="setKitDock(1)" id="kdock-1" class="btn-base relative z-10 py-2 rounded-full text-xs font-semibold">Hafal</button>
+              <button onclick="setKitDock(2)" id="kdock-2" class="btn-base relative z-10 py-2 rounded-full text-xs font-semibold">Uji</button>
+              <button onclick="setKitDock(3)" id="kdock-3" class="btn-base relative z-10 py-2 rounded-full text-xs font-semibold">Mushaf</button>
+              <button onclick="setKitDock(4)" id="kdock-4" class="btn-base relative z-10 py-2 rounded-full text-xs font-semibold">Saya</button>
+            </div>
+
+            <!-- Tactile Switch + Status Pills -->
+            <div class="flex items-center justify-between gap-3 p-3 rounded-[16px]" style="background-color: var(--bg-subtle);">
+              <div class="text-xs">
+                <p class="font-bold">Liga Pekanan (Opt-In)</p>
+                <p style="color: var(--text-secondary);">Menjaga niat ikhlas · dapat dimatikan kapan saja</p>
+              </div>
+              <button onclick="toggleKitSwitch()" id="kitSwitch" role="switch" aria-checked="true" aria-label="Toggle Liga Pekanan" class="btn-base w-11 h-6 rounded-full p-0.5 flex items-center shrink-0" style="background-color: var(--btn-primary-bg);">
+                <span id="kitSwitchKnob" class="switch-knob w-5 h-5 rounded-full" style="background-color: var(--btn-primary-fg); transform: translateX(20px);"></span>
+              </button>
+            </div>
+
+            <!-- Semantic Status Chips -->
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tnum">
+              <span class="px-3 py-1 rounded-full" style="background-color: var(--accent-tint); color: var(--accent-fg);">14 hari istiqamah</span>
+              <span class="px-3 py-1 rounded-full" style="background-color: var(--warm-tint); color: var(--warm-fg);">Sabqi 7 Hal.</span>
+              <span class="px-3 py-1 rounded-full" style="background-color: var(--rose-tint); color: var(--rose-fg);">Perlu Latih</span>
+              <span class="px-3 py-1 rounded-full" style="background-color: var(--sky-tint); color: var(--sky-fg);">Mode Istirahat</span>
+            </div>
+          </div>
+
+          <!-- D. Blind-Mode Mushaf Row & Heatmap 604 Pills -->
+          <div class="kit-panel p-5 space-y-4">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-sm">Baris Mushaf & Peta Halaman 604</span>
+              <button onclick="toggleKitBlind()" class="btn-base btn-secondary px-3 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5">
+                <span class="icon-morph-stack w-3.5 h-3.5">
+                  <span id="kitEyeOff" class="icon-morph-layer" data-shown="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                  </span>
+                  <span id="kitEyeOn" class="icon-morph-layer" data-shown="false">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </span>
+                </span>
+                <span id="kitBlindLabel">Tutup Ayat</span>
+              </button>
+            </div>
+
+            <div id="kitMushafSpecimen" class="space-y-1.5"></div>
+
+            <div class="pt-2 border-t space-y-2" style="border-color: var(--border-hairline);">
+              <p class="text-xs font-semibold" style="color: var(--text-muted);">Heatmap 3-Warna (Lancar · Baru 7 Hari · Perlu Latih)</p>
+              <div class="grid grid-cols-6 gap-1.5 tnum text-xs font-semibold">
+                <span class="py-1.5 rounded-full text-center" style="background-color: var(--warm-tint); color: var(--warm-fg);">582</span>
+                <span class="py-1.5 rounded-full text-center" style="background-color: var(--warm-tint); color: var(--warm-fg);">583</span>
+                <span class="py-1.5 rounded-full text-center" style="background-color: var(--rose-tint); color: var(--rose-fg); box-shadow: 0 0 0 1.5px currentColor;">587</span>
+                <span class="py-1.5 rounded-full text-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">588</span>
+                <span class="py-1.5 rounded-full text-center" style="background-color: var(--rose-tint); color: var(--rose-fg);">591</span>
+                <span class="py-1.5 rounded-full text-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">604</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- 07. BEGINNER-FRIENDLY TERMINOLOGY SYSTEM                        -->
+      <!-- =============================================================== -->
+      <section id="sec-glossary" class="space-y-4 pb-8">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.06em]" style="color: var(--accent-fg);">07 · Penamaan Ramah Pemula</p>
+          <h2 class="text-xl font-bold tracking-[-0.02em] mt-0.5">Kamus Istilah Benteng Lima (Format Berpasangan)</h2>
+        </div>
+
+        <div class="kit-panel p-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs" id="kitGlossaryGrid"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =============================================================== -->
+    <!-- DEMO MODAL (Outside-Tap & Esc Dismissible Contract)             -->
+    <!-- =============================================================== -->
+    <div id="kitDemoModal" data-open="false" class="modal-backdrop hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(13, 17, 15, 0.56); backdrop-filter: blur(4px);">
+      <div class="modal-sheet sheet-sculpt w-full max-w-sm p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">Pebble Modal Sheet</h3>
+          <button onclick="closeKitModal()" aria-label="Tutup modal" class="btn-base btn-ghost w-8 h-8 rounded-full flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+          Seluruh pop-up dan modal di Mutqin v3 memakai radius <code class="tnum">28px</code>, masuk dalam <code class="tnum">300ms</code>, keluar lebih cepat <code class="tnum">150ms</code>, dan selalu tertutup saat mengetuk area gelap di luar modal atau menekan <code class="tnum">Esc</code>.
+        </p>
+        <button onclick="closeKitModal()" class="btn-base btn-primary w-full h-10 rounded-full text-xs font-semibold">Mengerti</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- HELPERS (Matches mutqin_v3_sculptural_prototype.html exactly) ---
+    function waqafBadge(sign) {
+      if (!sign) return '';
+      return `<span class="waqaf-sign" aria-label="Tanda waqaf ${sign}">&nbsp;${sign}</span>`;
+    }
+    function ayahMarker(numAr) {
+      const s = String(numAr);
+      const sz = s.length > 1 ? '10px' : '12px';
+      return `<span class="ayah-rosette" aria-label="Tanda akhir ayat ${s}"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="6" y="6" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.35" fill="var(--bg-surface)" fill-opacity="0.7"/><rect x="6" y="6" width="16" height="16" rx="2" transform="rotate(45 14 14)" stroke="currentColor" stroke-width="1.35" fill="var(--bg-surface)" fill-opacity="0.7"/><circle cx="14" cy="14" r="7.2" fill="var(--bg-folio)" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.5"/></svg><span class="ayah-rosette-num" style="font-size:${sz};">${s}</span></span>`;
+    }
+    function ayahEnd(waqaf, numAr) {
+      return `${waqafBadge(waqaf)}${ayahMarker(numAr)}`;
+    }
+
+    // --- THEME SWITCH (Transition Suppression + Icon Morph) ---
+    let kitTheme = 'light';
+    function toggleKitTheme() {
+      const suppress = document.createElement('style');
+      suppress.textContent = '*, *::before, *::after { transition: none !important; }';
+      document.head.appendChild(suppress);
+
+      kitTheme = kitTheme === 'light' ? 'dark' : 'light';
+      document.getElementById('mutqin-kit').setAttribute('data-theme', kitTheme);
+      document.getElementById('kitThemeLabel').textContent = kitTheme === 'light' ? 'Mode Gelap' : 'Mode Terang';
+
+      document.querySelectorAll('.kit-brand-stroke').forEach(el => {
+        el.setAttribute('stroke', kitTheme === 'light' ? '#065F46' : '#6EE7B7');
+      });
+
+      void document.body.offsetHeight;
+      suppress.remove();
+
+      requestAnimationFrame(() => {
+        document.getElementById('kitMoonIcon').setAttribute('data-shown', String(kitTheme === 'light'));
+        document.getElementById('kitSunIcon').setAttribute('data-shown', String(kitTheme === 'dark'));
+      });
+    }
+
+    // --- SECTION 02: FIXED-SIZE BUTTON DEMOS ---
+    let demoPlaying = false;
+    function toggleDemoPlay() {
+      demoPlaying = !demoPlaying;
+      document.getElementById('demoPlayIcon').setAttribute('data-shown', String(!demoPlaying));
+      document.getElementById('demoPauseIcon').setAttribute('data-shown', String(demoPlaying));
+      document.getElementById('demoPlayLabel').textContent = demoPlaying ? 'Jeda' : 'Putar Bacaan';
+    }
+    let demoRecState = 0;
+    function cycleDemoRec() {
+      demoRecState = (demoRecState + 1) % 3;
+      document.getElementById('demoRecBtn').textContent = ['Rekam Suara', 'Hentikan', 'Putar Ulang'][demoRecState];
+    }
+
+    // --- SECTION 04: QUR'ANIC WAQAF & TAJWID SPECIMEN ---
+    let kitTajwid = true;
+    const SPECIMEN_AYAT = [
+      { n: '١', waqaf: 'ۚ', words: [{ ar: 'عَمَّ', tj: 'accent' }, { ar: 'يَتَسَآءَلُونَ', tj: 'rose' }] },
+      { n: '٢', waqaf: 'ۙ', words: [{ ar: 'عَنِ', tj: '' }, { ar: 'ٱلنَّبَإِ', tj: 'accent' }, { ar: 'ٱلْعَظِيمِ', tj: 'warm' }] },
+      { n: '٣', waqaf: 'ۗ', words: [{ ar: 'ٱلَّذِى', tj: '' }, { ar: 'هُمْ', tj: '' }, { ar: 'فِيهِ', tj: '' }, { ar: 'مُخْتَلِفُونَ', tj: 'warm' }] }
+    ];
+    function renderQuranSpecimen() {
+      const tjMap = { accent: 'var(--accent-fg)', rose: 'var(--rose-fg)', warm: 'var(--warm-fg)' };
+      document.getElementById('kitQuranSpecimen').innerHTML = SPECIMEN_AYAT.map(a =>
+        a.words.map(w => `<span style="${kitTajwid && w.tj ? 'color:' + tjMap[w.tj] + ';' : ''}">${w.ar}</span>`).join(' ') + ayahEnd(a.waqaf, a.n)
+      ).join(' ');
+    }
+    function toggleKitTajwid() {
+      kitTajwid = !kitTajwid;
+      document.getElementById('kitTajwidBtn').textContent = kitTajwid ? 'Tajwid: Aktif' : 'Tajwid: Off';
+      renderQuranSpecimen();
+    }
+
+    // --- SECTION 05: MOTION PLAYGROUND & TWO-ZONE SWIPE DEMO ---
+    let kitSegIdx = 0;
+    function setKitSeg(i) {
+      kitSegIdx = i;
+      document.getElementById('kitSegThumb').style.transform = `translateX(${i * 100}%)`;
+      [0, 1, 2].forEach(idx => {
+        document.getElementById('kseg-' + idx).style.color = idx === i ? 'var(--text-primary)' : 'var(--text-muted)';
+      });
+    }
+
+    let kitTikrar = 7;
+    function triggerTikrarDemo() {
+      kitTikrar = kitTikrar >= 10 ? 1 : kitTikrar + 1;
+      const cnt = document.getElementById('kitTikrarCount');
+      cnt.innerHTML = `<span class="pointer-events-none absolute -inset-1.5 rounded-full anim-burst-ring" style="border: 1.5px solid var(--accent-dot);"></span>${kitTikrar} / 10`;
+      const plus = document.getElementById('kitFloatPlus');
+      plus.classList.remove('hidden', 'anim-float-plus');
+      void plus.offsetWidth;
+      plus.classList.add('anim-float-plus');
+    }
+
+    function triggerShakeDemo() {
+      const btn = document.getElementById('kitShakeBtn');
+      btn.classList.remove('anim-shake');
+      void btn.offsetWidth;
+      btn.classList.add('anim-shake');
+    }
+
+    // Two-Zone Swipe Sandbox
+    const KIT_STAGES = ['Dengar', 'Ulangi', 'Sambung', 'Cek Suara'];
+    let kitStage = 0, prevKitStage = 0, kitAyah = 0, prevKitAyah = 0;
+
+    function renderSwipeSandbox(animType = '') {
+      document.getElementById('kitStageBar').innerHTML = KIT_STAGES.map((lbl, idx) => `
+        <button onclick="setKitStage(${idx})" class="btn-base text-left space-y-1">
+          <div class="h-1.5 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+            <div class="step-bar-fill h-full w-full rounded-full" style="background-color: var(--btn-primary-bg); transform: scaleX(${idx <= kitStage ? 1 : 0});"></div>
+          </div>
+          <p class="font-semibold truncate" style="color:${idx === kitStage ? 'var(--text-primary)' : 'var(--text-muted)'};">${lbl}</p>
+        </button>`).join('');
+
+      document.getElementById('kitStageName').textContent = KIT_STAGES[kitStage];
+      document.getElementById('kitStageDots').innerHTML = KIT_STAGES.map((lbl, idx) => `
+        <button onclick="setKitStage(${idx})" aria-label="Tahap ${lbl}" class="swipe-dot btn-base" style="width:${idx === kitStage ? '18px' : '6px'}; background-color:${idx === kitStage ? 'var(--btn-primary-bg)' : 'var(--border-strong)'};"></button>`).join('');
+
+      document.getElementById('kitAyahTag').textContent = `Ayat ${kitAyah + 1} / 3`;
+      document.getElementById('kitAyahDots').innerHTML = SPECIMEN_AYAT.map((_, idx) => `
+        <button onclick="setKitAyah(${idx})" aria-label="Ayat ${idx + 1}" class="swipe-dot btn-base" style="width:${idx === kitAyah ? '16px' : '5px'}; height:5px; background-color:${idx === kitAyah ? 'var(--accent-dot)' : 'var(--border-control)'};"></button>`).join('');
+
+      const a = SPECIMEN_AYAT[kitAyah];
+      const vEl = document.getElementById('kitVerseText');
+      if (animType === 'ayah') {
+        vEl.classList.remove('anim-slide-r', 'anim-slide-l');
+        void vEl.offsetWidth;
+        vEl.classList.add(kitAyah >= prevKitAyah ? 'anim-slide-r' : 'anim-slide-l');
+      }
+      if (animType === 'stage') {
+        const card = document.getElementById('kitSwipeCard');
+        card.classList.remove('anim-slide-r', 'anim-slide-l');
+        void card.offsetWidth;
+        card.classList.add(kitStage >= prevKitStage ? 'anim-slide-r' : 'anim-slide-l');
+      }
+      vEl.innerHTML = a.words.map(w => w.ar).join(' ') + ayahEnd(a.waqaf, a.n);
+    }
+
+    function setKitAyah(i) {
+      const next = Math.max(0, Math.min(SPECIMEN_AYAT.length - 1, i));
+      if (next === kitAyah) return;
+      prevKitAyah = kitAyah;
+      kitAyah = next;
+      renderSwipeSandbox('ayah');
+    }
+    function setKitStage(i) {
+      const next = Math.max(0, Math.min(KIT_STAGES.length - 1, i));
+      if (next === kitStage) return;
+      prevKitStage = kitStage;
+      kitStage = next;
+      renderSwipeSandbox('stage');
+    }
+
+    function initKitSwipeSandbox() {
+      const verseZone = document.getElementById('kitVerseZone');
+      const verseText = document.getElementById('kitVerseText');
+      const card = document.getElementById('kitSwipeCard');
+
+      // Zone A: Verse -> Switch Ayah
+      let vx0 = 0, vy0 = 0, vdx = 0, vPtr = null, vDrag = false, vAxis = null;
+      verseZone.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.stopPropagation();
+        vPtr = e.pointerId; vx0 = e.clientX; vy0 = e.clientY; vdx = 0; vDrag = false; vAxis = null;
+      });
+      verseZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== vPtr) return;
+        const dX = e.clientX - vx0, dY = e.clientY - vy0;
+        if (!vAxis) {
+          if (Math.abs(dX) < 8 && Math.abs(dY) < 8) return;
+          vAxis = Math.abs(dX) >= Math.abs(dY) ? 'x' : 'y';
+          if (vAxis === 'x') {
+            vDrag = true;
+            verseZone.classList.add('is-dragging');
+            verseText.classList.add('is-dragging');
+            try { verseZone.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+        if (vAxis !== 'x') return;
+        e.stopPropagation();
+        vdx = ((kitAyah === 0 && dX > 0) || (kitAyah === 2 && dX < 0)) ? dX * 0.25 : dX;
+        verseText.style.transform = `translate3d(${vdx}px, 0, 0)`;
+      });
+      const endV = (e) => {
+        if (e.pointerId !== vPtr) return;
+        vPtr = null;
+        if (!vDrag) return;
+        vDrag = false;
+        verseZone.classList.remove('is-dragging');
+        verseText.classList.remove('is-dragging');
+        verseText.style.transform = '';
+        if (vdx < -34) setKitAyah(kitAyah + 1);
+        else if (vdx > 34) setKitAyah(kitAyah - 1);
+      };
+      verseZone.addEventListener('pointerup', endV);
+      verseZone.addEventListener('pointercancel', endV);
+
+      let lastVW = 0;
+      verseZone.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+        e.preventDefault(); e.stopPropagation();
+        const now = performance.now();
+        if (now - lastVW < 340) return;
+        lastVW = now;
+        if (e.deltaX > 0) setKitAyah(kitAyah + 1);
+        else setKitAyah(kitAyah - 1);
+      }, { passive: false });
+
+      // Zone B: Outer Card -> Switch Stage
+      let cx0 = 0, cy0 = 0, cdx = 0, cPtr = null, cDrag = false, cAxis = null;
+      card.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (verseZone.contains(e.target)) return;
+        cPtr = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; cdx = 0; cDrag = false; cAxis = null;
+      });
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== cPtr) return;
+        const dX = e.clientX - cx0, dY = e.clientY - cy0;
+        if (!cAxis) {
+          if (Math.abs(dX) < 8 && Math.abs(dY) < 8) return;
+          cAxis = Math.abs(dX) >= Math.abs(dY) ? 'x' : 'y';
+          if (cAxis === 'x') {
+            cDrag = true;
+            card.classList.add('is-dragging');
+            try { card.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+        if (cAxis !== 'x') return;
+        cdx = ((kitStage === 0 && dX > 0) || (kitStage === 3 && dX < 0)) ? dX * 0.25 : dX;
+        card.style.transform = `translate3d(${cdx}px, 0, 0)`;
+      });
+      const endC = (e) => {
+        if (e.pointerId !== cPtr) return;
+        cPtr = null;
+        if (!cDrag) return;
+        cDrag = false;
+        card.classList.remove('is-dragging');
+        card.style.transform = '';
+        if (cdx < -38) setKitStage(kitStage + 1);
+        else if (cdx > 38) setKitStage(kitStage - 1);
+      };
+      card.addEventListener('pointerup', endC);
+      card.addEventListener('pointercancel', endC);
+
+      let lastCW = 0;
+      card.addEventListener('wheel', (e) => {
+        if (verseZone.contains(e.target)) return;
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now - lastCW < 340) return;
+        lastCW = now;
+        if (e.deltaX > 0) setKitStage(kitStage + 1);
+        else setKitStage(kitStage - 1);
+      }, { passive: false });
+    }
+
+    // --- SECTION 06: BENTENG WAVE RAIL, PUZZLE, DOCK, SWITCH, MUSHAF ---
+    const KIT_BENTENG = [
+      { short: 'Dengar', term: 'Tahdhir', done: true, desc: 'Simakan audio porsi esok malam ini.' },
+      { short: 'Hafal', term: 'Sabaq', done: false, desc: 'Hafalkan 5 ayat baru lewat 4 langkah tenang.' },
+      { short: 'Ulang', term: 'Sabqi', done: false, desc: 'Ulangi hafalan 7 hari terakhir.' },
+      { short: 'Shalat', term: 'Rabt', done: true, desc: 'Baca ayat barumu di rakaat shalat.' },
+      { short: 'Jaga', term: 'Manzil', done: true, desc: 'Ulang terjadwal surah lama agar tetap kuat.' }
+    ];
+    let kitBentengIdx = 1;
+    function renderKitWave() {
+      const orbs = document.getElementById('kitWaveOrbs');
+      orbs.innerHTML = KIT_BENTENG.map((s, i) => {
+        const sel = i === kitBentengIdx;
+        const bg = s.done ? 'var(--accent-tint)' : (sel ? 'var(--btn-primary-bg)' : 'var(--bg-surface)');
+        const fg = s.done ? 'var(--accent-fg)' : (sel ? 'var(--btn-primary-fg)' : 'var(--text-secondary)');
+        return `
+          <button onclick="kitBentengIdx=${i}; renderKitWave();" class="btn-base flex flex-col items-center gap-1.5">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold tnum" style="background-color:${bg}; color:${fg}; box-shadow:${sel ? '0 0 0 3px var(--bg-canvas), 0 0 0 5px var(--btn-primary-bg)' : 'var(--shadow-pill)'};">
+              ${s.done ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : i + 1}
+            </span>
+            <span class="text-xs ${sel ? 'font-bold' : 'font-medium'}" style="color:${sel ? 'var(--text-primary)' : 'var(--text-muted)'};">${s.short}</span>
+          </button>`;
+      }).join('');
+      const caret = document.getElementById('kitPointerCaret');
+      caret.style.left = `${(kitBentengIdx + 0.5) * 20}%`;
+      const waveFill = document.getElementById('kitWaveFill');
+      waveFill.style.strokeDashoffset = String(Math.max(0, 260 - Math.round((kitBentengIdx / 4) * 260)));
+      const st = KIT_BENTENG[kitBentengIdx];
+      document.getElementById('kitStepExplain').innerHTML = `
+        <div class="min-w-0">
+          <p class="font-bold">${st.term} <span class="font-normal" style="color:var(--text-muted);">(${st.short})</span></p>
+          <p style="color:var(--text-secondary);">${st.desc}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full font-semibold shrink-0" style="background-color:${st.done ? 'var(--accent-tint)' : 'var(--bg-subtle)'}; color:${st.done ? 'var(--accent-fg)' : 'var(--text-secondary)'};">${st.done ? 'Selesai' : 'Aktif'}</span>`;
+    }
+
+    // Multi-line safe Waqaf Puzzle specimen
+    const KIT_CLAUSES = [
+      { id: 1, ar: 'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ', waqaf: 'ۚ', label: 'Berhenti aman (\u00A0ۚ)' },
+      { id: 2, ar: 'لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ', waqaf: 'ۗ', label: 'Baik berhenti (\u00A0ۗ)' }
+    ];
+    let kitAssembled = [1];
+    function renderKitPuzzle(justId = -1) {
+      const drop = document.getElementById('kitPuzzleDrop');
+      if (kitAssembled.length === 0) {
+        drop.innerHTML = `<p class="text-xs text-center py-2" style="color:var(--text-muted);">Ketuk potongan di bawah untuk menguji kontainer multi-baris</p>`;
+      } else {
+        drop.innerHTML = kitAssembled.map(id => {
+          const c = KIT_CLAUSES.find(x => x.id === id);
+          return `<div class="w-full rounded-[16px] px-3.5 py-2 flex items-center justify-between gap-2.5 overflow-hidden ${id === justId ? 'anim-tile-lock' : ''}" style="background-color: var(--accent-tint); color: var(--text-primary);">
+            <span dir="rtl" class="font-quran text-[20px] leading-[2.0] flex-1 min-w-0 text-right break-words">${c.ar}${waqafBadge(c.waqaf)}</span>
+            <svg class="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline class="${id === justId ? 'svg-check-draw' : ''}" points="20 6 9 17 4 12"/></svg>
+          </div>`;
+        }).join('');
+      }
+      const pool = document.getElementById('kitPuzzlePool');
+      pool.innerHTML = KIT_CLAUSES.filter(c => !kitAssembled.includes(c.id)).map(c => `
+        <button onclick="kitAssembled.push(${c.id}); renderKitPuzzle(${c.id});" class="btn-base btn-secondary tile-clause w-full py-2.5 px-3.5 flex items-center justify-between gap-2.5 text-right overflow-hidden">
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0" style="background-color: var(--bg-subtle); color: var(--text-secondary);">${c.label}</span>
+          <span dir="rtl" class="font-quran text-[20px] leading-[2.0] flex-1 min-w-0 text-right break-words">${c.ar}${waqafBadge(c.waqaf)}</span>
+        </button>`).join('') || `<p class="text-xs font-medium text-center" style="color:var(--accent-fg);">Seluruh potongan multi-baris terkunci rapi dalam batas rounded-16px.</p>`;
+    }
+    function resetKitPuzzle() { kitAssembled = []; renderKitPuzzle(); }
+
+    // Floating Dock
+    function setKitDock(idx) {
+      document.getElementById('kitDockThumb').style.transform = `translateX(${idx * 100}%)`;
+      [0, 1, 2, 3, 4].forEach(i => {
+        document.getElementById('kdock-' + i).style.color = i === idx ? 'var(--accent-fg)' : 'var(--text-secondary)';
+      });
+    }
+
+    // Opt-in Switch
+    let kitSwitchOn = true;
+    function toggleKitSwitch() {
+      kitSwitchOn = !kitSwitchOn;
+      const sw = document.getElementById('kitSwitch');
+      const knob = document.getElementById('kitSwitchKnob');
+      sw.setAttribute('aria-checked', String(kitSwitchOn));
+      sw.style.backgroundColor = kitSwitchOn ? 'var(--btn-primary-bg)' : 'var(--bg-subtle)';
+      knob.style.backgroundColor = kitSwitchOn ? 'var(--btn-primary-fg)' : 'var(--text-muted)';
+      knob.style.transform = kitSwitchOn ? 'translateX(20px)' : 'translateX(0px)';
+    }
+
+    // Mushaf Specimen Row
+    let kitBlind = false;
+    const KIT_MUSHAF_SAMPLE = [
+      { s: 'الإخلاص', ar: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ', waqaf: 'ۚ', numAr: '١' },
+      { s: 'الفلق', ar: 'قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ', waqaf: 'ۙ', numAr: '١' }
+    ];
+    function renderKitMushafSample() {
+      document.getElementById('kitMushafSpecimen').innerHTML = KIT_MUSHAF_SAMPLE.map(a => {
+        if (kitBlind) {
+          return `<div class="w-full py-2 px-3.5 rounded-full border border-dashed flex items-center justify-between gap-2 text-xs font-medium" style="background-color: var(--bg-folio); border-color: var(--border-control); color: var(--text-secondary);">
+            <span class="inline-flex items-center gap-1.5"><span dir="rtl" class="font-quran text-base leading-none inline-block whitespace-nowrap">${ayahEnd(a.waqaf, a.numAr)}</span><span>${a.s}</span></span>
+            <span>Ketuk untuk intip</span>
+          </div>`;
+        }
+        return `<div class="px-3 py-1.5 rounded-[14px] flex items-center justify-between gap-2" style="background-color: var(--bg-folio);">
+          <span dir="rtl" class="font-quran text-xl leading-[2.0] flex-1 min-w-0 text-right">${a.ar}${ayahEnd(a.waqaf, a.numAr)}</span>
+          <span class="text-xs font-medium shrink-0" style="color: var(--text-muted);">Tandai</span>
+        </div>`;
+      }).join('');
+    }
+    function toggleKitBlind() {
+      kitBlind = !kitBlind;
+      document.getElementById('kitBlindLabel').textContent = kitBlind ? 'Buka Semua' : 'Tutup Ayat';
+      document.getElementById('kitEyeOff').setAttribute('data-shown', String(!kitBlind));
+      document.getElementById('kitEyeOn').setAttribute('data-shown', String(kitBlind));
+      renderKitMushafSample();
+    }
+
+    // --- SECTION 07: BEGINNER GLOSSARY ---
+    const KIT_GLOSSARY = [
+      { term: 'Tahdhir', plain: 'Dengar', desc: 'Mendengarkan bacaan porsi esok hari sebelum tidur agar menghafal jauh lebih cepat.' },
+      { term: 'Sabaq', plain: 'Hafal', desc: 'Potongan ayat baru hari ini, dibagi sedikit demi sedikit sesuai waktu luang.' },
+      { term: 'Sabqi', plain: 'Ulang', desc: 'Mengulang hafalan 7 hari terakhir setiap hari agar masuk memori jangka panjang.' },
+      { term: 'Rabt', plain: 'Shalat & Sambung', desc: 'Menyambung akhir ayat ke ayat berikutnya lalu membacanya saat shalat.' },
+      { term: 'Manzil', plain: 'Jaga Lama', desc: 'Jadwal otomatis mengulang surah yang sudah lama hafal agar tetap terjaga.' },
+      { term: 'Waqaf & Ibtida’', plain: 'Batas Berhenti Aman', desc: 'Tanda berhenti resmi Mushaf (\u00A0ۚ, \u00A0ۙ, \u00A0ۗ) di tengah maupun akhir ayat agar makna selalu utuh.' },
+      { term: 'Mutasyabihat', plain: 'Ayat Mirip', desc: 'Pasangan ayat yang bunyi awalnya hampir sama agar tidak tertukar saat membaca.' },
+      { term: 'Udzur Syar’i', plain: 'Mode Istirahat', desc: 'Pelindung catatan harian saat sakit, safar, atau haid dengan target simakan ringan.' }
+    ];
+    function renderKitGlossary() {
+      document.getElementById('kitGlossaryGrid').innerHTML = KIT_GLOSSARY.map(g => `
+        <div class="p-3.5 rounded-[16px] space-y-1" style="background-color: var(--bg-subtle);">
+          <p class="font-bold">${g.term} <span class="font-medium" style="color: var(--accent-fg);">(${g.plain})</span></p>
+          <p class="leading-relaxed" style="color: var(--text-secondary);">${g.desc}</p>
+        </div>`).join('');
+    }
+
+    // --- DEMO MODAL (Outside-Tap + Escape Dismissal) ---
+    let kitModalDownTarget = null;
+    function openKitModal() {
+      const m = document.getElementById('kitDemoModal');
+      m.dataset.openedAt = String(performance.now());
+      m.classList.remove('hidden');
+      void m.offsetHeight;
+      m.setAttribute('data-open', 'true');
+    }
+    function closeKitModal() {
+      const m = document.getElementById('kitDemoModal');
+      if (!m || m.getAttribute('data-open') !== 'true') return;
+      m.setAttribute('data-open', 'false');
+      setTimeout(() => { if (m.getAttribute('data-open') === 'false') m.classList.add('hidden'); }, 170);
+    }
+    document.addEventListener('pointerdown', (e) => { kitModalDownTarget = e.target; });
+    document.addEventListener('click', (e) => {
+      const m = document.getElementById('kitDemoModal');
+      if (!m || m.getAttribute('data-open') !== 'true') return;
+      if (performance.now() - Number(m.dataset.openedAt || 0) < 120) return;
+      const sheet = m.querySelector('.modal-sheet');
+      if (sheet && (!kitModalDownTarget || !sheet.contains(kitModalDownTarget)) && !sheet.contains(e.target)) {
+        closeKitModal();
+      }
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeKitModal(); });
+
+    // --- BOOT ---
+    renderQuranSpecimen();
+    setKitSeg(0);
+    renderSwipeSandbox();
+    initKitSwipeSandbox();
+    renderKitWave();
+    renderKitPuzzle();
+    setKitDock(0);
+    renderKitMushafSample();
+    renderKitGlossary();
+  </script>
+</body>
+</html>

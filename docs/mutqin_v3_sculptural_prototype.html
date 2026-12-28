@@ -1,0 +1,2993 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mutqin v3 — Sculptural Minimalist & Motion Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Scoped Semantic Tokens — Mutqin v3 Sculptural Editorial System (Zero :root overrides) */
+    #mutqin-v3[data-theme="light"] {
+      --bg-canvas: #F7F5F0;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EEECE6;
+      --bg-folio: #FCFBF7;
+      --bg-dock: rgba(255, 255, 255, 0.92);
+
+      --border-hairline: rgba(28, 25, 23, 0.08);
+      --border-control: rgba(28, 25, 23, 0.14);
+      --border-strong: rgba(28, 25, 23, 0.24);
+
+      --text-primary: #1C1917;
+      --text-secondary: #57534E;
+      --text-muted: #6B6660;
+
+      /* UX-Aware Measured WCAG AAA Button Tokens */
+      --btn-primary-bg: #065F46;
+      --btn-primary-hover: #064E3B;
+      --btn-primary-fg: #FFFFFF;
+
+      --btn-caution-bg: #9A3412;
+      --btn-caution-hover: #7C2D12;
+      --btn-caution-fg: #FFFFFF;
+
+      /* Calm Semantic Tints (Measured WCAG AA/AAA) */
+      --accent-tint: #E8F7F0;
+      --accent-fg: #065F46;
+      --accent-dot: #10B981;
+
+      --warm-tint: #FEF3C7;
+      --warm-fg: #92400E;
+      --warm-dot: #D97706;
+
+      --rose-tint: #FFF1F2;
+      --rose-fg: #9F1239;
+      --rose-dot: #E11D48;
+
+      --sky-tint: #EBF7FE;
+      --sky-fg: #075985;
+      --sky-dot: #0284C7;
+
+      --shadow-sculpt: 0 10px 26px -14px rgba(28, 25, 23, 0.14), 0 2px 6px -2px rgba(28, 25, 23, 0.05);
+      --shadow-card: 0 2px 8px -2px rgba(28, 25, 23, 0.06), 0 0 0 1px rgba(28, 25, 23, 0.055);
+      --shadow-float: 0 12px 28px -8px rgba(28, 25, 23, 0.16), 0 0 0 1px rgba(28, 25, 23, 0.06);
+      --shadow-pill: 0 1px 3px rgba(28, 25, 23, 0.08), 0 0 0 1px rgba(28, 25, 23, 0.05);
+    }
+
+    #mutqin-v3[data-theme="dark"] {
+      --bg-canvas: #0D110F;
+      --bg-surface: #151B18;
+      --bg-subtle: #1D2521;
+      --bg-folio: #171E1B;
+      --bg-dock: rgba(21, 27, 24, 0.92);
+
+      --border-hairline: rgba(245, 245, 244, 0.08);
+      --border-control: rgba(245, 245, 244, 0.14);
+      --border-strong: rgba(245, 245, 244, 0.24);
+
+      --text-primary: #F5F5F4;
+      --text-secondary: #A8A29E;
+      --text-muted: #8B857F;
+
+      --btn-primary-bg: #6EE7B7;
+      --btn-primary-hover: #A7F3D0;
+      --btn-primary-fg: #052E16;
+
+      --btn-caution-bg: #FDBA74;
+      --btn-caution-hover: #FED7AA;
+      --btn-caution-fg: #29150B;
+
+      --accent-tint: #162922;
+      --accent-fg: #6EE7B7;
+      --accent-dot: #34D399;
+
+      --warm-tint: #272014;
+      --warm-fg: #FCD34D;
+      --warm-dot: #FBBF24;
+
+      --rose-tint: #2A181D;
+      --rose-fg: #FDA4AF;
+      --rose-dot: #FB7185;
+
+      --sky-tint: #13222C;
+      --sky-fg: #7DD3FC;
+      --sky-dot: #38BDF8;
+
+      --shadow-sculpt: 0 14px 30px -12px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+      --shadow-card: 0 4px 12px -4px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --shadow-float: 0 16px 34px -10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-pill: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* ============================================================== */
+    /* SCULPTURAL NON-BOXY CARD SILHOUETTES                           */
+    /* ============================================================== */
+
+    /* 1. Concave Corner-Scoop Hero Card (Inverted Fillet Pocket) */
+    .card-scoop {
+      position: relative;
+      background-color: var(--bg-folio);
+      border-radius: 26px 0 24px 24px;
+      box-shadow: var(--shadow-sculpt);
+      border: 1px solid transparent;
+    }
+    .scoop-pocket {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background-color: var(--bg-canvas);
+      padding: 0 0 8px 10px;
+      border-bottom-left-radius: 20px;
+      z-index: 4;
+    }
+    .scoop-pocket::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -18px;
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle at 0 100%, transparent 17.5px, var(--bg-canvas) 18px);
+      pointer-events: none;
+    }
+    .scoop-pocket::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: -18px;
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle at 0 100%, transparent 17.5px, var(--bg-canvas) 18px);
+      pointer-events: none;
+    }
+
+    /* 2. Open Book-Leaf Silhouette (Sharp Spine Corner + Soft Leaf Curves) */
+    .card-leaf {
+      background-color: var(--bg-surface);
+      border-radius: 8px 26px 24px 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+
+    /* 3. Mihrab Dome Arch Card (Semi-Circular Architectural Crown) */
+    .card-arch {
+      background-color: var(--bg-surface);
+      border-radius: 120px 120px 20px 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+
+    /* 4. Arched Mushaf Crown Folio (Subtle Gentle Dome Top) */
+    .card-mushaf-crown {
+      background-color: var(--bg-folio);
+      border-radius: 36px 36px 20px 20px;
+      box-shadow: var(--shadow-sculpt);
+      border: 1px solid transparent;
+    }
+
+    /* 5. Speech-Pointer Capsule (Points up to active step orb) */
+    .card-pointer {
+      position: relative;
+      background-color: var(--bg-surface);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid transparent;
+    }
+    .pointer-caret {
+      position: absolute;
+      top: -6px;
+      width: 12px;
+      height: 12px;
+      background-color: var(--bg-surface);
+      transform: translateX(-50%) rotate(45deg);
+      border-top: 1px solid var(--border-hairline);
+      border-left: 1px solid var(--border-hairline);
+      transition-property: left;
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* 6. Perforated Notched Ticket Card (Side Semicircular Cutouts) */
+    .card-ticket {
+      position: relative;
+      background-color: var(--bg-surface);
+      border-radius: 24px;
+      box-shadow: var(--shadow-sculpt);
+      border: 1px solid transparent;
+    }
+    .ticket-cut-left,
+    .ticket-cut-right {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background-color: var(--bg-canvas);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .ticket-cut-left { left: -10px; }
+    .ticket-cut-right { right: -10px; }
+
+    /* 7. Asymmetric Pill-Tab Clause Tile (Multi-line safe interlocking silhouette) */
+    .tile-clause {
+      border-radius: 24px 14px 14px 24px;
+    }
+
+    /* 8. Soft Pebble Modal Sheet */
+    .sheet-sculpt {
+      background-color: var(--bg-surface);
+      border-radius: 28px;
+      box-shadow: var(--shadow-float);
+      border: 1px solid transparent;
+    }
+
+    /* Authentic Mushaf End-of-Ayah Ornate Rosette (Tanda Waqaf Akhir Ayat) */
+    .ayah-rosette {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 26px;
+      height: 26px;
+      vertical-align: middle;
+      margin-inline-start: 6px;
+      color: var(--accent-fg);
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .ayah-rosette-num {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri", serif;
+      font-weight: 700;
+      line-height: 1;
+      padding-top: 1px;
+    }
+
+    /* Official Mushaf End-of-Ayah Waqaf Sign (ۚ ۙ ۗ) */
+    .waqaf-sign {
+      display: inline-block;
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri Quran", "Amiri", "Traditional Arabic", serif;
+      color: var(--warm-fg);
+      font-size: 0.92em;
+      line-height: 1;
+      vertical-align: baseline;
+      margin-inline-start: 2px;
+      margin-inline-end: 1px;
+      font-weight: 700;
+    }
+
+    /* Tactile Swipe Zones (Hafal Verse vs Stage Card) */
+    .swipe-surface {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    .swipe-surface.is-dragging {
+      cursor: grabbing;
+    }
+    .swipe-glide {
+      transition-property: transform, opacity;
+      transition-duration: 280ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .swipe-glide.is-dragging {
+      transition-duration: 0ms;
+      will-change: transform;
+    }
+
+    .v3-divide > :not(:first-child) {
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .font-quran {
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+      line-height: 2.28;
+    }
+    .font-salam {
+      font-family: "KFGQPC Uthmanic Script HAFS", "Geeza Pro", "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+      line-height: 1.35;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================== */
+    /* BUTTON SYSTEM (Exact 0.96 press scale, named properties only)  */
+    /* ============================================================== */
+    .btn-base {
+      -webkit-tap-highlight-color: transparent;
+      transition-property: transform, background-color, border-color, color, opacity;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+      cursor: pointer;
+    }
+    .btn-base:not(:disabled):active {
+      transform: scale(0.96);
+    }
+    .btn-base:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+    }
+    .btn-caution {
+      background-color: var(--btn-caution-bg);
+      color: var(--btn-caution-fg);
+    }
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-control);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    @media (hover: hover) {
+      .btn-primary:hover:not(:disabled) { background-color: var(--btn-primary-hover); }
+      .btn-caution:hover:not(:disabled) { background-color: var(--btn-caution-hover); }
+      .btn-secondary:hover:not(:disabled) { border-color: var(--border-strong); background-color: var(--bg-subtle); }
+      .btn-ghost:hover:not(:disabled) { background-color: var(--bg-subtle); color: var(--text-primary); }
+    }
+
+    .overlay-contain { overscroll-behavior: contain; }
+
+    /* ============================================================== */
+    /* MOTION GRAPHIC SYSTEM (Explicit Properties, Spring Easing)     */
+    /* ============================================================== */
+
+    /* Sliding Segmented & Dock Indicators */
+    .glide-thumb {
+      transition-property: transform;
+      transition-duration: 320ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .glide-thumb.is-dragging {
+      transition-duration: 0ms;
+    }
+
+    /* Swipeable Hero Deck */
+    .hero-deck-viewport {
+      overflow-x: clip;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      padding: 4px 2px 12px;
+      margin: -4px -2px -12px;
+    }
+    .hero-deck-viewport.is-dragging {
+      cursor: grabbing;
+    }
+    .hero-deck-track {
+      display: flex;
+      gap: 12px;
+      transition-property: transform;
+      transition-duration: 340ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .hero-deck-track.is-dragging {
+      transition-duration: 0ms;
+      will-change: transform;
+    }
+    .hero-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      transition-property: transform, opacity;
+      transition-duration: 320ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+      transform-origin: center center;
+    }
+    .hero-slide[data-active="false"] {
+      transform: scale(0.965);
+      opacity: 0.72;
+    }
+    .hero-slide[data-active="true"] {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    /* Pagination Morph Dots */
+    .swipe-dot {
+      height: 6px;
+      border-radius: 999px;
+      transition-property: width, background-color, opacity;
+      transition-duration: 280ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* Smooth Collapsible Height (grid-template-rows) */
+    .collapse-grid {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition-property: grid-template-rows, opacity, margin-top;
+      transition-duration: 280ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .collapse-grid[data-open="true"] {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .collapse-grid > .collapse-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Contextual Dual-Layer Icon Cross-Fade (Exact 0.25 -> 1, 4px blur, 300ms) */
+    .icon-morph-stack {
+      display: grid;
+      place-items: center;
+    }
+    .icon-morph-layer {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition-property: opacity, transform, filter;
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .icon-morph-layer[data-shown="true"] {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      filter: blur(0px);
+    }
+    .icon-morph-layer[data-shown="false"] {
+      opacity: 0;
+      transform: scale(0.25) rotate(-32deg);
+      filter: blur(4px);
+      pointer-events: none;
+    }
+
+    /* Modal Backdrop & Sheet Enter / Faster Exit */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition-property: opacity;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    .modal-backdrop[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+      transition-duration: 240ms;
+    }
+    .modal-sheet {
+      opacity: 0;
+      transform: translateY(12px) scale(0.99);
+      transition-property: opacity, transform;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    .modal-backdrop[data-open="true"] .modal-sheet {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition-duration: 300ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* Animated SVG Path Draw & Progress Strokes */
+    .wave-progress-path {
+      transition-property: stroke-dashoffset;
+      transition-duration: 420ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .arch-ring-progress {
+      transition-property: stroke-dashoffset;
+      transition-duration: 720ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .step-bar-fill {
+      transform-origin: left center;
+      transition-property: transform, background-color;
+      transition-duration: 320ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .spine-progress {
+      transition-property: height;
+      transition-duration: 340ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .tikrar-bar {
+      transition-property: width;
+      transition-duration: 340ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+    .switch-knob {
+      transition-property: transform, background-color;
+      transition-duration: 260ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* Keyframe Sequences (Run-Once State Choreographies — Hidden State in `from`) */
+    @keyframes tabEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .v3-enter { animation: tabEnter 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translateX(14px); filter: blur(3px); }
+      to { opacity: 1; transform: translateX(0); filter: blur(0px); }
+    }
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translateX(-14px); filter: blur(3px); }
+      to { opacity: 1; transform: translateX(0); filter: blur(0px); }
+    }
+    .anim-slide-r { animation: slideFromRight 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .anim-slide-l { animation: slideFromLeft 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes textSwapUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-text-swap { animation: textSwapUp 200ms ease-out both; }
+
+    @keyframes wordReveal {
+      from { opacity: 0; transform: scale(0.92) translateY(3px); filter: blur(5px); }
+      to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0px); }
+    }
+    .anim-word-reveal { animation: wordReveal 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes tileLockIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(3px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+    }
+    .anim-tile-lock { animation: tileLockIn 280ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-5px); }
+      48% { transform: translateX(5px); }
+      74% { transform: translateX(-3px); }
+    }
+    .anim-shake { animation: gentleShake 320ms ease-out both; }
+
+    @keyframes checkDraw {
+      from { stroke-dashoffset: 26; }
+      to { stroke-dashoffset: 0; }
+    }
+    .svg-check-draw {
+      stroke-dasharray: 26;
+      stroke-dashoffset: 0;
+      animation: checkDraw 300ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes circleDraw {
+      from { stroke-dashoffset: 132; }
+      to { stroke-dashoffset: 0; }
+    }
+    .svg-circle-draw {
+      stroke-dasharray: 132;
+      stroke-dashoffset: 0;
+      animation: circleDraw 420ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes burstRing {
+      0% { opacity: 0.7; transform: scale(0.72); }
+      100% { opacity: 0; transform: scale(1.65); }
+    }
+    .anim-burst-ring {
+      animation: burstRing 520ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 4px) scale(0.88); }
+      22% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -26px) scale(0.96); }
+    }
+    .anim-float-plus {
+      animation: floatUpFade 560ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+
+    @keyframes emblemRise {
+      from { opacity: 0; transform: translateY(6px) scale(0.85); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-emblem {
+      animation: emblemRise 380ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes rayExpand {
+      from { stroke-dashoffset: 12; opacity: 0; }
+      to { stroke-dashoffset: 0; opacity: 1; }
+    }
+    .emblem-ray {
+      stroke-dasharray: 12;
+      animation: rayExpand 460ms cubic-bezier(0.2, 0, 0, 1) 100ms both;
+    }
+
+    @keyframes starPop {
+      0% { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+      70% { opacity: 1; transform: scale(1.08) rotate(0deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .anim-star-pop {
+      animation: starPop 420ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes rowCurtain {
+      from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0px); }
+    }
+    .anim-curtain {
+      animation: rowCurtain 240ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+
+    @keyframes waveAnim {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-on span {
+      transform-origin: bottom center;
+      animation: waveAnim 0.65s ease-in-out infinite;
+    }
+    .wave-on span:nth-child(2) { animation-delay: 0.12s; }
+    .wave-on span:nth-child(3) { animation-delay: 0.24s; }
+    .wave-on span:nth-child(4) { animation-delay: 0.16s; }
+    .wave-on span:nth-child(5) { animation-delay: 0.08s; }
+
+    @keyframes sonarPing {
+      0% { opacity: 0.55; transform: scale(0.95); }
+      100% { opacity: 0; transform: scale(1.85); }
+    }
+    .mic-sonar {
+      animation: sonarPing 1.2s cubic-bezier(0.2, 0, 0, 1) infinite;
+    }
+
+    /* Reduced-Motion Accessibility Gate (Opacity cross-fade only) */
+    @media (prefers-reduced-motion: reduce) {
+      .anim-slide-r, .anim-slide-l, .anim-word-reveal, .anim-tile-lock, .anim-curtain, .v3-enter, .anim-emblem, .anim-star-pop {
+        animation: textSwapUp 150ms ease-out both;
+      }
+      .anim-shake, .anim-burst-ring, .anim-float-plus, .mic-sonar, .wave-on span {
+        animation: none !important;
+      }
+      .icon-morph-layer[data-shown="false"] {
+        transform: none;
+        filter: none;
+      }
+      .hero-slide[data-active="false"] {
+        transform: none;
+      }
+      .modal-sheet {
+        transform: none;
+      }
+      .btn-base:not(:disabled):active {
+        transform: none;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 113, 108, 0.28); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 sm:py-5 sm:px-4">
+
+  <!-- COMPACT PROTOTYPE CONTROLS -->
+  <div class="max-w-[416px] mx-auto mb-2.5 px-4 sm:px-0">
+    <div id="simControlBox" class="rounded-[16px] bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-medium text-[var(--muted-foreground)]">Prototipe v3.1 • Sculptural + Motion</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openOnboarding(0)" class="btn-base px-2.5 py-1 rounded-full font-semibold bg-[var(--secondary)] text-[var(--foreground)]">
+            Tur Pemula
+          </button>
+          <button onclick="toggleSimPanel()" id="simToggleLabel" class="btn-base px-2 py-1 rounded-full text-[var(--muted-foreground)]">
+            Uji ▾
+          </button>
+        </div>
+      </div>
+      <div id="simPanelWrap" class="collapse-grid" data-open="false">
+        <div class="collapse-inner">
+          <div class="mt-2 pt-2 border-t border-[var(--border)] grid grid-cols-2 gap-1.5">
+            <button onclick="toggleTheme()" class="btn-base py-1.5 px-2.5 rounded-[10px] border border-[var(--border)] flex items-center justify-between">
+              <span>Tema</span><span id="simThemeVal" class="font-semibold">Cerah</span>
+            </button>
+            <button onclick="openGlossary()" class="btn-base py-1.5 px-2.5 rounded-[10px] border border-[var(--border)] flex items-center justify-between">
+              <span>Kamus Istilah</span><span class="font-semibold">Buka</span>
+            </button>
+            <button onclick="toggleBrake()" class="btn-base py-1.5 px-2.5 rounded-[10px] border border-[var(--border)] flex items-center justify-between">
+              <span>Jeda Ayat Baru</span><span id="simBrakeVal" class="font-semibold">Off</span>
+            </button>
+            <button onclick="toggleUdzur()" class="btn-base py-1.5 px-2.5 rounded-[10px] border border-[var(--border)] flex items-center justify-between">
+              <span>Mode Istirahat</span><span id="simUdzurVal" class="font-semibold">Off</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MUTQIN v3.1 — SCULPTURAL MINIMALIST + MOTION GRAPHICS MOBILE SHELL      -->
+  <!-- Proportional UI/UX Rhythm: 4px/8px micro · 16px macro · 20px side inset -->
+  <!-- ======================================================================= -->
+  <div id="mutqin-v3" data-theme="light" class="max-w-[416px] mx-auto sm:rounded-[34px] sm:border sm:shadow-2xl overflow-hidden relative" style="background-color: var(--bg-canvas); color: var(--text-primary); border-color: var(--border-hairline); min-height: 760px;">
+
+    <!-- CLEAN STICKY HEADER -->
+    <header class="sticky top-0 z-20 px-5 pt-4 pb-3 backdrop-blur-md" style="background-color: color-mix(in srgb, var(--bg-canvas) 90%, transparent);">
+      <div class="flex items-center justify-between">
+        <button onclick="goTab('home')" class="btn-base flex items-center gap-2">
+          <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-label="Logo Mutqin">
+            <path d="M20 4.5L22.1 6.6H25.1V9.6L27.2 11.7L25.1 13.8V16.8H22.1L20 18.9L17.9 16.8H14.9V13.8L12.8 11.7L14.9 9.6V6.6H17.9L20 4.5Z" fill="#D97706"/>
+            <path d="M9 15.5C13.2 15.5 17.2 17.4 20 20.6C22.8 17.4 26.8 15.5 31 15.5V28.5C26.8 28.5 22.8 30.2 20 33.2C17.2 30.2 13.2 28.5 9 28.5V15.5Z" stroke="#065F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20 20.6V33.2" stroke="#065F46" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M5.5 19.5H9V29.5C13 29.5 17 31 20 33.5C23 31 27 29.5 31 29.5V19.5H34.5" stroke="#065F46" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M25.2 16.3L27.8 15.8V21.5L26.5 20.5L25.2 21.5V16.3Z" fill="#E11D48"/>
+          </svg>
+          <span class="text-base font-bold tracking-[-0.02em] leading-none">
+            Mutq<span class="relative inline-block">ı<span class="w-1.5 h-1.5 rounded-full bg-[#E11D48] absolute top-[1px] left-1/2 -translate-x-1/2"></span></span>n
+          </span>
+        </button>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Streak / Udzur Morphing Chip -->
+          <button onclick="toggleUdzur()" id="hudStreak" class="btn-base relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tnum" style="background-color: var(--warm-tint); color: var(--warm-fg);" title="Catatan harian (ketuk untuk Mode Istirahat)">
+            <span id="hudBurstRing" class="pointer-events-none absolute inset-0 rounded-full opacity-0" style="border: 1.5px solid currentColor;"></span>
+            <span class="icon-morph-stack w-[13px] h-[13px]">
+              <span id="iconFlame" class="icon-morph-layer" data-shown="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              </span>
+              <span id="iconShield" class="icon-morph-layer" data-shown="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+            </span>
+            <span>14 hari</span>
+          </button>
+
+          <button onclick="openGlossary()" aria-label="Buka kamus istilah" title="Kamus Istilah" class="btn-base btn-ghost w-8 h-8 rounded-full flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+
+          <!-- Sun <-> Moon Icon Morph Toggle -->
+          <button onclick="toggleTheme()" aria-label="Ganti tema" title="Ganti tema" class="btn-base btn-ghost w-8 h-8 rounded-full flex items-center justify-center">
+            <span class="icon-morph-stack w-4 h-4">
+              <span id="iconMoon" class="icon-morph-layer" data-shown="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </span>
+              <span id="iconSun" class="icon-morph-layer" data-shown="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT (Proportional px-5 pt-1.5 pb-24 space-y-4) -->
+    <main class="px-5 pt-1.5 pb-24 space-y-4">
+
+      <!-- =================================================================== -->
+      <!-- TAB 1: HARI INI                                                     -->
+      <!-- =================================================================== -->
+      <section id="view-home" class="space-y-4 v3-enter">
+
+        <!-- Animated Collapsible Mode Istirahat Banner -->
+        <div id="udzurWrap" class="collapse-grid" data-open="false">
+          <div class="collapse-inner">
+            <div class="px-4 py-3 rounded-[20px] flex items-start gap-2.5 text-xs mb-1" style="background-color: var(--sky-tint); color: var(--sky-fg);">
+              <svg class="shrink-0 mt-0.5" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path id="udzurCheckPath" d="m9 12 2 2 4-4"/>
+              </svg>
+              <div>
+                <p class="font-semibold">Mode Istirahat Aktif (Udzur Syar’i)</p>
+                <p class="opacity-90 leading-snug mt-0.5">Catatan 14 harimu tetap aman saat sakit, safar, atau haid. Cukup dengarkan audio pelan-pelan.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Arabic Salam Greeting + Gliding Pill Switcher (Pagi / Siang / Malam) -->
+        <div class="flex items-end justify-between gap-2">
+          <div class="space-y-0.5">
+            <p dir="rtl" lang="ar" class="font-salam text-[17px] text-left" style="color: var(--text-secondary);">السَّلَامُ عَلَيْكُمْ</p>
+            <h1 class="text-lg font-bold tracking-[-0.02em] leading-tight">Fokus Hari Ini</h1>
+          </div>
+
+          <!-- Gliding Segmented Pill Switcher -->
+          <div id="slotBar" class="relative grid grid-cols-3 p-0.5 rounded-full text-xs shrink-0" style="background-color: var(--bg-subtle); width: 158px;">
+            <span id="slotThumb" class="glide-thumb pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-full" style="width: calc((100% - 4px) / 3); background-color: var(--bg-surface); box-shadow: var(--shadow-pill);"></span>
+            <button onclick="setSlot('pagi')" id="slot-pagi" class="btn-base relative z-10 py-1 rounded-full text-center">Pagi</button>
+            <button onclick="setSlot('siang')" id="slot-siang" class="btn-base relative z-10 py-1 rounded-full text-center">Siang</button>
+            <button onclick="setSlot('malam')" id="slot-malam" class="btn-base relative z-10 py-1 rounded-full text-center">Malam</button>
+          </div>
+        </div>
+
+        <!-- SCULPTURAL CARD 1: SWIPEABLE CONCAVE CORNER-SCOOP HERO DECK -->
+        <div class="space-y-2">
+          <div id="heroDeckViewport" class="hero-deck-viewport" tabindex="0" aria-label="Kartu fokus Pagi, Siang, Malam. Geser ke kiri atau kanan untuk berpindah.">
+            <div id="heroDeckTrack" class="hero-deck-track">
+              <!-- Populated with 3 interactive .card-scoop slides by renderHeroDeck() -->
+            </div>
+          </div>
+
+          <!-- Morphing Swipe Pagination Dots -->
+          <div class="flex items-center justify-center pt-0.5">
+            <div class="flex items-center gap-1.5" role="tablist" aria-label="Pilih waktu sesi">
+              <button onclick="setSlot('pagi')" id="dot-pagi" aria-label="Sesi Pagi" class="swipe-dot btn-base"></button>
+              <button onclick="setSlot('siang')" id="dot-siang" aria-label="Sesi Siang" class="swipe-dot btn-base"></button>
+              <button onclick="setSlot('malam')" id="dot-malam" aria-label="Sesi Malam" class="swipe-dot btn-base"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCULPTURAL ELEMENT 2: FRAMELESS CURVED-WAVE 5-STEP RAIL + POINTER BUBBLE -->
+        <div class="space-y-2.5 pt-0.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h2 class="text-xs font-semibold uppercase tracking-[0.04em]" style="color: var(--text-muted);">5 Langkah Hari Ini</h2>
+            <span class="text-xs font-semibold tnum" style="color: var(--accent-fg);">3 dari 5 selesai</span>
+          </div>
+
+          <!-- Frameless Wave Path + Animated SVG Progress Curve + 5 Orbs -->
+          <div class="relative pt-1 pb-1">
+            <svg class="pointer-events-none absolute left-4 right-4 top-[14px] w-[calc(100%-32px)] h-7" viewBox="0 0 340 28" preserveAspectRatio="none" fill="none">
+              <path d="M 10 14 C 55 2, 85 26, 130 14 C 175 2, 205 26, 250 14 C 285 4, 310 18, 330 14" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4" style="color: var(--border-strong);" />
+              <path id="waveProgressPath" class="wave-progress-path" d="M 10 14 C 55 2, 85 26, 130 14 C 175 2, 205 26, 250 14 C 285 4, 310 18, 330 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="360" stroke-dashoffset="265" style="color: var(--accent-dot);" />
+            </svg>
+            <div id="waveOrbs" class="relative z-10 grid grid-cols-5 gap-1"></div>
+          </div>
+
+          <!-- Dynamic Speech-Pointer Capsule Bubble -->
+          <div class="card-pointer p-3.5 overflow-visible">
+            <div id="pointerCaret" class="pointer-caret" style="left: 30%;"></div>
+            <div id="waveDetail" class="flex items-center justify-between gap-3"></div>
+          </div>
+        </div>
+
+        <!-- SCULPTURAL ELEMENT 3: ASYMMETRIC BENTO PAIR (Book-Leaf + Mihrab Dome Arch!) -->
+        <div class="grid grid-cols-12 gap-3 items-stretch pt-0.5">
+          <!-- Left (7 cols): Asymmetric Open Book-Leaf Card with Animated Spine Fill -->
+          <div class="col-span-7 card-leaf p-4 pl-5 relative flex flex-col justify-between gap-2.5">
+            <span class="absolute left-2 top-3.5 bottom-3.5 w-1 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+              <span id="spineFill" class="spine-progress block w-full rounded-full" style="height: 67%; background-color: var(--accent-dot);"></span>
+            </span>
+            <div class="space-y-0.5">
+              <div class="flex items-center justify-between gap-1">
+                <p class="text-xs font-bold">Baca di Shalat</p>
+                <span id="prayerCounter" class="text-[11px] font-semibold tnum" style="color: var(--accent-fg);">2/3</span>
+              </div>
+              <p class="text-xs leading-snug" style="color: var(--text-muted);">Ikat hafalan di rakaat hari ini</p>
+            </div>
+            <div id="leafPrayers" class="flex flex-col gap-1.5 text-xs"></div>
+          </div>
+
+          <!-- Right (5 cols): True Mihrab Semi-Circular Dome Arch Card with Sweeping Ring -->
+          <button onclick="openJourneySheet()" class="col-span-5 card-arch px-3 pt-5 pb-4 flex flex-col items-center justify-between gap-2 btn-base text-center">
+            <div class="relative w-[74px] h-[74px] flex items-center justify-center">
+              <svg width="74" height="74" viewBox="0 0 74 74" class="-rotate-90">
+                <circle cx="37" cy="37" r="30" fill="none" stroke="currentColor" stroke-width="5" style="color: var(--bg-subtle);" />
+                <circle id="archProgressCircle" class="arch-ring-progress" cx="37" cy="37" r="30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" style="color: var(--accent-dot);" />
+              </svg>
+              <div class="absolute flex flex-col items-center leading-none">
+                <span id="archPercentNum" class="text-sm font-bold tnum">92%</span>
+              </div>
+            </div>
+            <div class="space-y-0.5">
+              <p class="text-xs font-bold">Juz 30</p>
+              <p class="text-xs tnum" style="color: var(--text-muted);">34/37 Surah</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- Subtle Inline Beginner Guide Strip -->
+        <div class="flex items-center justify-center">
+          <button onclick="openOnboarding(0)" class="btn-base btn-ghost px-3 py-1.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5">
+            <span>Baru mulai menghafal? Lihat panduan 1 menit</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 2: HAFAL (Ribbon-Notched Mushaf Leaf + Tapered Capsule Stepper) -->
+      <!-- =================================================================== -->
+      <section id="view-sabaq" class="hidden space-y-4">
+
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium" style="color: var(--text-muted);">Sabaq (Hafal) · Hal. 582</p>
+            <h1 class="text-lg font-bold tracking-[-0.02em] leading-tight">QS. An-Naba’ : 1–5</h1>
+          </div>
+          <button onclick="toggleTajwid()" id="tajwidToggle" class="btn-base btn-secondary px-3 py-1 rounded-full text-xs font-medium shrink-0">
+            Tajwid: Aktif
+          </button>
+        </div>
+
+        <!-- Tapered 4-Step Animated Progress Capsule Bar -->
+        <div class="grid grid-cols-4 gap-1.5 text-xs">
+          <button onclick="setStep(1)" id="st-1" class="btn-base text-left space-y-1 py-0.5"></button>
+          <button onclick="setStep(2)" id="st-2" class="btn-base text-left space-y-1 py-0.5"></button>
+          <button onclick="setStep(3)" id="st-3" class="btn-base text-left space-y-1 py-0.5"></button>
+          <button onclick="setStep(4)" id="st-4" class="btn-base text-left space-y-1 py-0.5"></button>
+        </div>
+
+        <!-- Ayah Number Pills -->
+        <div id="ayahPillRow" class="flex items-center gap-1 overflow-x-auto pb-0.5 tnum"></div>
+
+        <!-- SCULPTURAL CARD 4: BOOKMARK-RIBBON MUSHAF LEAF (Swipe outer card = Tahap, Swipe ayat = Ganti Ayat) -->
+        <div id="sabaqMushafCard" class="card-leaf swipe-surface swipe-glide p-5 relative space-y-4 overflow-x-clip" style="background-color: var(--bg-folio);">
+          <!-- Sculpted Coral Silk Bookmark Ribbon peeking from top edge -->
+          <svg class="pointer-events-none absolute top-0 right-6 w-5 h-7" viewBox="0 0 20 28" fill="none" aria-hidden="true">
+            <path d="M0 0H20V26L10 20L0 26V0Z" fill="#E11D48" opacity="0.88"/>
+          </svg>
+
+          <div class="flex items-center justify-between text-xs pr-7" style="color: var(--text-muted);">
+            <span id="ayahIndexLabel" class="tnum font-semibold">Ayat 1 / 5</span>
+            <span id="stepStageHint" class="font-medium"></span>
+          </div>
+
+          <!-- Dedicated Swipeable Verse Zone (Swipe here = Switch Ayah 1-5) -->
+          <div id="arabicSwipeZone" tabindex="0" aria-label="Area ayat. Geser kiri atau kanan untuk ganti ayat." class="swipe-surface overflow-x-clip -mx-2 px-2 py-1 rounded-[18px] space-y-2">
+            <div id="arabicLeaf" dir="rtl" class="swipe-glide font-quran text-3xl sm:text-4xl text-center py-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2"></div>
+            <div id="ayahDots" class="flex items-center justify-center gap-1.5" aria-label="Indikator ayat"></div>
+          </div>
+
+          <!-- Animated Collapsible Tajwid Key -->
+          <div id="tajwidKeyWrap" class="collapse-grid" data-open="true">
+            <div class="collapse-inner">
+              <div class="flex flex-wrap items-center justify-center gap-3.5 text-xs pt-3 border-t" style="border-color: var(--border-hairline); color: var(--text-muted);">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--accent-dot);"></span>Dengung</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--rose-dot);"></span>Panjang 4–5</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background-color: var(--warm-dot);"></span>Panjang Akhir</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Animated Collapsible Meaning & Word-by-Word (Step 1 only) -->
+          <div id="meaningWrap" class="collapse-grid" data-open="true">
+            <div class="collapse-inner">
+              <div class="space-y-3 pt-3 border-t" style="border-color: var(--border-hairline);">
+                <div id="wbwRow" dir="rtl" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+                <p id="translationRow" class="text-xs text-center leading-relaxed" style="color: var(--text-secondary);"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCULPTED CAPSULE ACTION CARD (Swipe card = Switch Stage: Dengar -> Ulangi -> Sambung -> Cek Suara) -->
+        <div class="space-y-2">
+          <div id="stepControlCard" tabindex="0" aria-label="Kartu tahap hafalan. Geser kiri atau kanan untuk pindah tahap." class="card-leaf swipe-surface swipe-glide p-4 space-y-3 relative overflow-visible"></div>
+          <div id="stageDots" class="flex items-center justify-center gap-1.5" aria-label="Indikator tahap hafalan"></div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 3: UJI (Ticket-Stub Drop Zone + Interlocking Clause Tiles)      -->
+      <!-- =================================================================== -->
+      <section id="view-quiz" class="hidden space-y-4">
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-medium" style="color: var(--text-muted);">Latihan Mengingat</p>
+              <h1 class="text-lg font-bold tracking-[-0.02em] leading-tight">Uji Urutan Ayat</h1>
+            </div>
+            <button onclick="openGlossary('waqaf')" class="btn-base px-2.5 py-1 rounded-full text-xs font-semibold shrink-0" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+              Batas Aman ?
+            </button>
+          </div>
+
+          <!-- Gliding Pill Tabs -->
+          <div class="relative grid grid-cols-2 p-1 rounded-full text-xs font-semibold" style="background-color: var(--bg-subtle);">
+            <span id="qTabThumb" class="glide-thumb pointer-events-none absolute top-1 bottom-1 left-1 rounded-full" style="width: calc((100% - 8px) / 2); background-color: var(--text-primary);"></span>
+            <button onclick="setQMode('waqaf')" id="qtab-waqaf" class="btn-base relative z-10 py-1.5 rounded-full text-center">Susun Penggalan</button>
+            <button onclick="setQMode('utuh')" id="qtab-utuh" class="btn-base relative z-10 py-1.5 rounded-full text-center">Sambung Ayat Utuh</button>
+          </div>
+        </div>
+
+        <!-- WAQAF PUZZLE PANEL (Ticket-Stub Drop Zone + Capsule-Tab Clauses) -->
+        <div id="quizPanelWaqaf" class="space-y-3.5">
+          <div class="card-ticket p-4 space-y-3 relative" style="background-color: var(--bg-folio);">
+            <span class="ticket-cut-left top-1/2 -translate-y-1/2"></span>
+            <span class="ticket-cut-right top-1/2 -translate-y-1/2"></span>
+
+            <!-- Completion Motion Graphic Star Bloom -->
+            <div id="puzzleBloom" class="hidden pointer-events-none absolute -top-3 right-5 z-10">
+              <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="anim-star-pop">
+                <circle cx="18" cy="18" r="14" stroke="var(--accent-dot)" stroke-width="1.5" class="anim-burst-ring" style="transform-origin: center;"/>
+                <path d="M18 4L20.5 13.5L30 16L20.5 18.5L18 28L15.5 18.5L6 16L15.5 13.5L18 4Z" fill="var(--warm-dot)"/>
+              </svg>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold truncate">Ayat Kursi (Al-Baqarah : 255)</p>
+              <button onclick="resetPuzzle()" class="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium shrink-0">
+                Ulangi
+              </button>
+            </div>
+
+            <div id="puzzleDrop" dir="rtl" class="min-h-[96px] p-3 rounded-[16px] border border-dashed flex flex-col gap-2 justify-center" style="background-color: var(--bg-surface); border-color: var(--border-control);"></div>
+            <div id="puzzleMsgWrap" class="collapse-grid" data-open="false">
+              <div class="collapse-inner">
+                <div id="puzzleMsg" class="px-3.5 py-2.5 rounded-[14px] text-xs font-medium"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="puzzlePool" class="space-y-2"></div>
+        </div>
+
+        <!-- WHOLE-VERSE PANEL -->
+        <div id="quizPanelUtuh" class="hidden space-y-3">
+          <div class="card-mushaf-crown p-5 text-center space-y-1.5">
+            <p class="text-xs font-medium" style="color: var(--text-muted);">Pilih lanjutan ayat utuh berikutnya</p>
+            <p id="utuhPromptVerse" dir="rtl" class="font-quran text-3xl py-1 leading-[2.1]"></p>
+            <p class="text-xs tnum" style="color: var(--text-muted);">QS. An-Naba’ : Ayat 2</p>
+          </div>
+
+          <div id="utuhOptions" class="space-y-2"></div>
+
+          <div id="utuhMsgWrap" class="collapse-grid" data-open="false">
+            <div class="collapse-inner">
+              <div id="utuhMsg" class="px-4 py-2.5 rounded-[16px] text-xs font-medium"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 4: MUSHAF (Arched Mushaf Crown + Perforated Ayat Mirip Ticket!) -->
+      <!-- =================================================================== -->
+      <section id="view-mushaf" class="hidden space-y-4">
+
+        <div class="space-y-3">
+          <div>
+            <p class="text-xs font-medium" style="color: var(--text-muted);">Sabqi & Manzil</p>
+            <h1 class="text-lg font-bold tracking-[-0.02em] leading-tight">Mushaf & Pemetaan</h1>
+          </div>
+
+          <!-- Gliding 3-Tab Pill Switcher -->
+          <div class="relative grid grid-cols-3 p-1 rounded-full text-xs font-semibold" style="background-color: var(--bg-subtle);">
+            <span id="mTabThumb" class="glide-thumb pointer-events-none absolute top-1 bottom-1 left-1 rounded-full" style="width: calc((100% - 8px) / 3); background-color: var(--text-primary);"></span>
+            <button onclick="setMSub('page')" id="mtab-page" class="btn-base relative z-10 py-1.5 rounded-full text-center">Hal. 604</button>
+            <button onclick="setMSub('heatmap')" id="mtab-heatmap" class="btn-base relative z-10 py-1.5 rounded-full text-center">Peta Hafalan</button>
+            <button onclick="setMSub('muta')" id="mtab-muta" class="btn-base relative z-10 py-1.5 rounded-full text-center">Ayat Mirip</button>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 1: ARCHED MUSHAF CROWN LEAF -->
+        <div id="mushafPageView" class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs" style="color: var(--text-muted);">Ketuk ayat untuk menandai bagian rawan</p>
+            <button onclick="toggleBlind()" class="btn-base btn-secondary px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 shrink-0">
+              <span class="icon-morph-stack w-3.5 h-3.5">
+                <span id="iconEyeOff" class="icon-morph-layer" data-shown="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                </span>
+                <span id="iconEyeOn" class="icon-morph-layer" data-shown="false">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+              </span>
+              <span id="blindLabel">Tutup Ayat</span>
+            </button>
+          </div>
+
+          <div class="card-mushaf-crown p-5 space-y-3">
+            <div class="flex items-center justify-between text-xs pb-2.5 border-b" style="border-color: var(--border-hairline); color: var(--text-muted);">
+              <span>الجزء الثلاثون</span>
+              <span class="font-medium" style="color: var(--text-secondary);">الإخلاص • الفلق</span>
+              <span class="tnum">٦٠٤</span>
+            </div>
+            <div id="mushafRows" dir="rtl" class="space-y-1.5"></div>
+          </div>
+
+          <!-- UX-Aware Pill Evaluation Strip -->
+          <div class="space-y-2 pt-0.5">
+            <p class="text-xs font-medium text-center" style="color: var(--text-muted);">Bagaimana kelancaranmu di halaman ini?</p>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <button onclick="recordReview('Masih ragu — dijadwalkan ulang besok')" class="btn-base btn-secondary py-2.5 px-2 rounded-full flex items-center justify-center gap-1.5 font-semibold">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--rose-dot);"></span>
+                <span>Ragu</span>
+              </button>
+              <button onclick="recordReview('Cukup lancar — dijadwalkan ulang 4 hari lagi')" class="btn-base btn-secondary py-2.5 px-2 rounded-full flex items-center justify-center gap-1.5 font-semibold">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--warm-dot);"></span>
+                <span>Cukup</span>
+              </button>
+              <button onclick="recordReview('Sangat lancar (Mutqin) — diulang 14 hari lagi')" class="btn-base btn-primary py-2.5 px-2 rounded-full flex items-center justify-center gap-1.5 font-semibold">
+                <span class="w-2 h-2 rounded-full bg-current shrink-0"></span>
+                <span>Lancar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 2: PEBBLE HEATMAP -->
+        <div id="mushafHeatView" class="hidden card-mushaf-crown p-5 space-y-4">
+          <div class="text-center">
+            <h2 class="text-sm font-bold">Peta Kelancaran Juz 30</h2>
+            <p class="text-xs tnum mt-0.5" style="color: var(--text-muted);">Halaman 582–604 · Ketuk nomor untuk detail</p>
+          </div>
+
+          <div id="heatGrid" class="grid grid-cols-6 gap-1.5 tnum"></div>
+
+          <div class="flex items-center justify-center gap-5 text-xs pt-2 border-t" style="border-color: var(--border-hairline); color: var(--text-muted);">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--accent-dot);"></span>Lancar</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--warm-dot);"></span>Sabqi</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--rose-dot);"></span>Perlu Latih</span>
+          </div>
+
+          <div id="heatDetail" class="p-3.5 rounded-[16px] text-xs space-y-0.5" style="background-color: var(--bg-surface);">
+            <p class="font-semibold tnum">Halaman 587 · QS. Al-Muthaffifin</p>
+            <p style="color: var(--text-secondary); line-height: 1.5;">Masih agak ragu di ayat 22–23 karena mirip dengan QS. Al-Infitar.</p>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 3: SCULPTED PERFORATED SPLIT-TICKET "AYAT MIRIP" CARD -->
+        <div id="mushafMutaView" class="hidden space-y-3.5">
+          <div class="card-ticket overflow-visible" style="background-color: var(--bg-folio);">
+            <div class="p-5 pb-4 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold" style="color: var(--accent-fg);">QS. Al-Infitar : 13–14</span>
+                <button onclick="openGlossary('mutasyabihat')" class="btn-base text-xs font-medium" style="color: var(--text-muted);">Mutasyabihat ?</button>
+              </div>
+              <p id="mutaVerseA" dir="rtl" class="font-quran text-2xl text-right leading-[2.15]"></p>
+            </div>
+
+            <div class="relative flex items-center justify-center py-2">
+              <span class="ticket-cut-left top-1/2 -translate-y-1/2"></span>
+              <span class="ticket-cut-right top-1/2 -translate-y-1/2"></span>
+              <div class="w-full border-t border-dashed mx-4" style="border-color: var(--border-control);"></div>
+              <span class="absolute px-3 py-0.5 rounded-full text-xs font-semibold" style="background-color: var(--bg-surface); color: var(--text-secondary); box-shadow: var(--shadow-pill);">
+                Titik Pembeda
+              </span>
+            </div>
+
+            <div class="p-5 pt-4 space-y-3">
+              <div class="flex items-center justify-between text-xs tnum">
+                <span class="font-bold" style="color: var(--rose-fg);">QS. Al-Muthaffifin : 22–23</span>
+                <span style="color: var(--text-muted);">Hal. 588</span>
+              </div>
+              <p id="mutaVerseB" dir="rtl" class="font-quran text-2xl text-right leading-[2.15]"></p>
+              <div class="p-3 rounded-[14px] text-xs leading-relaxed" style="background-color: var(--bg-surface); color: var(--text-secondary);">
+                <strong style="color: var(--text-primary);">Cara mudah ingat:</strong> Di Al-Muthaffifin, kisah golongan durhaka sudah dibahas di awal surah, jadi ayat 23 langsung menggambarkan nikmat surga.
+              </div>
+            </div>
+          </div>
+
+          <button onclick="openToast('Latihan Ayat Mirip Selesai', 'Kamu sudah mengunci perbedaan lanjutan Al-Infitar dan Al-Muthaffifin.')" class="btn-base btn-primary w-full py-3 rounded-full text-xs font-semibold">
+            Latih Pembedaan Ini
+          </button>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 5: SAYA (Concave-Notch Profile + Arch Medallions + Quiet League)-->
+      <!-- =================================================================== -->
+      <section id="view-me" class="hidden space-y-4">
+
+        <!-- Concave Corner-Scoop Profile + 7-Day Strip -->
+        <div class="card-scoop p-5 space-y-4" style="background-color: var(--bg-surface);">
+          <div class="scoop-pocket">
+            <button onclick="openOnboarding(2)" class="btn-base btn-secondary px-3 py-1 rounded-full text-xs font-semibold">
+              Jadwal
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3 pr-16">
+            <div class="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold shrink-0" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+              TA
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">Penjaga Juz ’Amma</p>
+              <p class="text-xs tnum" style="color: var(--text-muted);">Level 6 · 1.450 Poin</p>
+            </div>
+          </div>
+
+          <!-- Compact 7-Day Consistency Strip -->
+          <div class="pt-3 border-t space-y-2" style="border-color: var(--border-hairline);">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium" style="color: var(--text-secondary);">7 Hari Terakhir</span>
+              <span class="tnum font-semibold" style="color: var(--accent-fg);">14 hari beruntun</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-xs">
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">✓</span><span style="color: var(--text-muted);">Sen</span></div>
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">✓</span><span style="color: var(--text-muted);">Sel</span></div>
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">✓</span><span style="color: var(--text-muted);">Rab</span></div>
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--sky-tint); color: var(--sky-fg);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span><span style="color: var(--text-muted);">Kam</span></div>
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">✓</span><span style="color: var(--text-muted);">Jum</span></div>
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">✓</span><span style="color: var(--text-muted);">Sab</span></div>
+              <div class="space-y-1"><span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center border font-semibold" style="border-color: var(--accent-dot); color: var(--accent-fg);">•</span><span class="font-semibold">Min</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sculptural Mihrab Arch Achievement Medallions -->
+        <div class="space-y-2">
+          <h2 class="text-xs font-semibold uppercase tracking-[0.04em] px-0.5" style="color: var(--text-muted);">Pencapaian</h2>
+          <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
+            <div class="card-arch pt-4 pb-3 px-2 space-y-2">
+              <div class="w-9 h-9 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M4.93 4.93l2.83 2.83M2 12h4M18 12h4M16.24 7.76l2.83-2.83"/><path d="M5 17h14"/><path d="M8 21h8"/></svg>
+              </div>
+              <p class="font-semibold">Rutin Pagi</p>
+            </div>
+            <div class="card-arch pt-4 pb-3 px-2 space-y-2">
+              <div class="w-9 h-9 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--warm-tint); color: var(--warm-fg);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V6h3v2h3V6h4v2h3V6h3v4"/><path d="M5 10v10h14V10"/></svg>
+              </div>
+              <p class="font-semibold">5 Langkah</p>
+            </div>
+            <div class="card-arch pt-4 pb-3 px-2 space-y-2">
+              <div class="w-9 h-9 mx-auto rounded-full flex items-center justify-center" style="background-color: var(--rose-tint); color: var(--rose-fg);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/></svg>
+              </div>
+              <p class="font-semibold">Anti-Tukar</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Book-Leaf Optional Community Card with Tactile Toggle Switch -->
+        <div class="card-leaf p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Teman Istiqamah</h2>
+              <p class="text-xs" style="color: var(--text-muted);">Papan penyemangat · bisa dimatikan</p>
+            </div>
+            <button onclick="toggleLeague()" id="leagueSwitch" role="switch" aria-checked="true" aria-label="Aktifkan papan penyemangat" class="btn-base relative w-11 h-6 rounded-full p-0.5 shrink-0" style="background-color: var(--btn-primary-bg);">
+              <span id="leagueKnob" class="switch-knob block w-5 h-5 rounded-full" style="background-color: var(--btn-primary-fg); transform: translateX(20px);"></span>
+            </button>
+          </div>
+
+          <div id="leagueListWrap" class="collapse-grid" data-open="true">
+            <div class="collapse-inner space-y-2.5">
+              <div class="flex items-center justify-between px-3 py-2 rounded-full text-xs" style="background-color: var(--bg-subtle);">
+                <span style="color: var(--text-secondary);">Gunakan nama samaran</span>
+                <button onclick="toggleAlias()" id="aliasSwitch" class="btn-base font-semibold" style="color: var(--accent-fg);">Aktif</button>
+              </div>
+
+              <div class="v3-divide text-xs tnum">
+                <div class="py-2.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5"><span class="w-4 font-semibold" style="color: var(--warm-fg);">1</span><span>Musafir_Fajr</span></div>
+                  <span class="font-semibold">1.620</span>
+                </div>
+                <div class="py-2.5 px-3 -mx-2 rounded-full flex items-center justify-between" style="background-color: var(--accent-tint);">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-4 font-bold" style="color: var(--accent-fg);">2</span>
+                    <span id="myLeagueName" class="font-semibold" style="color: var(--accent-fg);">Hamba_Istiqamah (Kamu)</span>
+                  </div>
+                  <span class="font-bold" style="color: var(--accent-fg);">1.450</span>
+                </div>
+                <div class="py-2.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5"><span class="w-4 font-semibold" style="color: var(--text-muted);">3</span><span>AhlulQuran_ID</span></div>
+                  <span class="font-semibold">1.390</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="leagueOffWrap" class="collapse-grid" data-open="false">
+            <div class="collapse-inner">
+              <div class="p-3 rounded-[14px] text-xs leading-relaxed" style="background-color: var(--bg-subtle); color: var(--text-secondary);">
+                Mode tenang aktif. Papan mingguan disembunyikan agar kamu fokus pada ritme sendiri.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- FLOATING CAPSULE BOTTOM DOCK WITH GLIDING ACTIVE INDICATOR -->
+    <div class="fixed sm:absolute bottom-3 left-0 right-0 max-w-[416px] mx-auto px-4 z-20 pointer-events-none">
+      <nav class="pointer-events-auto relative rounded-full p-1.5 backdrop-blur-md grid grid-cols-5" style="background-color: var(--bg-dock); box-shadow: var(--shadow-float);">
+        <span id="dockThumb" class="glide-thumb pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-full" style="width: calc((100% - 12px) / 5); background-color: var(--accent-tint);"></span>
+
+        <button onclick="goTab('home')" id="nav-home" class="btn-base relative z-10 py-1.5 rounded-full flex flex-col items-center gap-0.5">
+          <svg class="dock-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V9.5"/></svg>
+          <span class="text-xs font-medium">Hari Ini</span>
+        </button>
+        <button onclick="goTab('sabaq')" id="nav-sabaq" class="btn-base relative z-10 py-1.5 rounded-full flex flex-col items-center gap-0.5">
+          <svg class="dock-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+          <span class="text-xs font-medium">Hafal</span>
+        </button>
+        <button onclick="goTab('quiz')" id="nav-quiz" class="btn-base relative z-10 py-1.5 rounded-full flex flex-col items-center gap-0.5">
+          <svg class="dock-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><path d="M15 16.5h4M17 14.5v4"/></svg>
+          <span class="text-xs font-medium">Uji</span>
+        </button>
+        <button onclick="goTab('mushaf')" id="nav-mushaf" class="btn-base relative z-10 py-1.5 rounded-full flex flex-col items-center gap-0.5">
+          <svg class="dock-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="text-xs font-medium">Mushaf</span>
+        </button>
+        <button onclick="goTab('me')" id="nav-me" class="btn-base relative z-10 py-1.5 rounded-full flex flex-col items-center gap-0.5">
+          <svg class="dock-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6"/></svg>
+          <span class="text-xs font-medium">Saya</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- MODAL 1: 3-STEP BEGINNER ONBOARDING -->
+    <div id="onboardingModal" role="dialog" aria-modal="true" data-open="false" class="modal-backdrop hidden overlay-contain fixed sm:absolute inset-0 z-40 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="modal-sheet w-full sheet-sculpt p-5 space-y-4 max-h-[86vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span id="obDot0" class="swipe-dot"></span>
+            <span id="obDot1" class="swipe-dot"></span>
+            <span id="obDot2" class="swipe-dot"></span>
+          </div>
+          <button onclick="closeOnboarding()" class="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium">Lewati</button>
+        </div>
+
+        <div id="obBody" class="space-y-3.5"></div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button id="obBackBtn" onclick="stepOnboarding(-1)" class="hidden btn-base btn-secondary py-2.5 px-4 rounded-full text-xs font-semibold">Kembali</button>
+          <button id="obNextBtn" onclick="stepOnboarding(1)" class="btn-base btn-primary flex-1 py-2.5 rounded-full text-xs font-semibold">Lanjut</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: KAMUS ISTILAH -->
+    <div id="glossaryModal" role="dialog" aria-modal="true" data-open="false" class="modal-backdrop hidden overlay-contain fixed sm:absolute inset-0 z-40 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="modal-sheet w-full sheet-sculpt p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold tracking-[-0.015em]">Kamus Istilah Tahfidz</h2>
+          <button onclick="closeGlossary()" aria-label="Tutup kamus" class="btn-base btn-ghost w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold">✕</button>
+        </div>
+
+        <div id="glossaryList" class="v3-divide text-xs"></div>
+
+        <button onclick="closeGlossary()" class="btn-base btn-primary w-full py-2.5 rounded-full text-xs font-semibold">Mengerti</button>
+      </div>
+    </div>
+
+    <!-- MODAL 3: JOURNEY SHEET -->
+    <div id="journeyModal" role="dialog" aria-modal="true" data-open="false" class="modal-backdrop hidden overlay-contain fixed sm:absolute inset-0 z-40 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="modal-sheet w-full sheet-sculpt p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold tracking-[-0.015em]">Perjalanan Juz 30</h2>
+            <p class="text-xs tnum" style="color: var(--text-muted);">34 dari 37 Surah sudah lancar</p>
+          </div>
+          <button onclick="closeJourneySheet()" aria-label="Tutup perjalanan" class="btn-base btn-ghost w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold">✕</button>
+        </div>
+
+        <div class="relative pl-4 space-y-3.5 text-xs">
+          <div class="absolute left-[27px] top-3 bottom-3 w-[1.5px]" style="background-color: var(--border-hairline);"></div>
+
+          <div onclick="closeJourneySheet(); goTab('mushaf');" class="relative flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center z-10" style="background-color: var(--accent-tint); color: var(--accent-fg); box-shadow: 0 0 0 4px var(--bg-surface);">✓</span>
+              <div><p class="font-semibold">QS. Al-Infitar</p><p class="tnum" style="color: var(--text-muted);">19 Ayat · Sudah kuat</p></div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full font-medium" style="background-color: var(--accent-tint); color: var(--accent-fg);">Lancar</span>
+          </div>
+
+          <div onclick="closeJourneySheet(); goTab('mushaf');" class="relative flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center z-10" style="background-color: var(--warm-tint); color: var(--warm-fg); box-shadow: 0 0 0 4px var(--bg-surface);">↻</span>
+              <div><p class="font-semibold">QS. ’Abasa</p><p class="tnum" style="color: var(--text-muted);">42 Ayat · Diulang rutin</p></div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full font-medium" style="background-color: var(--warm-tint); color: var(--warm-fg);">Sabqi (Ulang)</span>
+          </div>
+
+          <div onclick="closeJourneySheet(); goTab('sabaq');" class="relative flex items-center justify-between cursor-pointer p-2.5 -ml-2.5 rounded-full" style="background-color: var(--bg-subtle);">
+            <div class="flex items-center gap-3 pl-2.5">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center z-10" style="background-color: var(--btn-primary-bg); color: var(--btn-primary-fg); box-shadow: 0 0 0 4px var(--accent-tint);">•</span>
+              <div><p class="font-bold">QS. An-Naba’</p><p class="tnum" style="color: var(--text-secondary);">Ayat 1–5 · Sedang dihafal</p></div>
+            </div>
+            <span class="font-semibold pr-1.5" style="color: var(--accent-fg);">Lanjut →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 4: CONFIRMATION DIALOG WITH VECTOR CHECK DRAW -->
+    <div id="toastModal" role="dialog" aria-modal="true" data-open="false" class="modal-backdrop hidden overlay-contain fixed sm:absolute inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-5">
+      <div class="modal-sheet w-full sheet-sculpt p-5 text-center space-y-3.5">
+        <div id="toastIconWrap" class="relative w-12 h-12 mx-auto flex items-center justify-center"></div>
+        <div class="space-y-1">
+          <h2 id="toastTitle" class="text-base font-bold">Alhamdulillah</h2>
+          <p id="toastBody" class="text-xs leading-relaxed" style="color: var(--text-secondary);"></p>
+        </div>
+        <button onclick="closeToast()" class="btn-base btn-primary w-full py-2.5 rounded-full text-xs font-semibold">Lanjutkan</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const SLOTS = ['pagi', 'siang', 'malam'];
+    const TABS = ['home', 'sabaq', 'quiz', 'mushaf', 'me'];
+
+    const state = {
+      theme: 'light',
+      tab: 'home',
+      slot: 'pagi',
+      brake: false,
+      udzur: false,
+      activeOrb: 1,
+      prevOrb: 1,
+      prayers: [true, true, false],
+      step: 1,
+      prevStep: 1,
+      ayahIdx: 0,
+      prevAyahIdx: 0,
+      tajwid: true,
+      hideMode: 0,
+      revealed: {},
+      lastFlippedWord: -1,
+      tikrar: 4,
+      tikrarGoal: 10,
+      qariIdx: 0,
+      playing: false,
+      recState: 0,
+      qMode: 'waqaf',
+      assembled: [],
+      mSub: 'page',
+      prevMSubIdx: 0,
+      blind: false,
+      revMushaf: {},
+      flagMushaf: { 2: true },
+      selectedHeatPage: 587,
+      leagueOn: true,
+      aliasOn: true,
+      obSlide: 0,
+      prevObSlide: 0,
+      obTrack: 0,
+      obMins: 1,
+      obPrior: [0, 1],
+      hasSwiped: false
+    };
+
+    const FIVE_STEPS = [
+      { short: 'Dengar', term: 'Tahdhir', done: true, desc: 'Dengarkan porsi esok malam ini agar lidah cepat akrab.', cta: 'Dengar', action: () => setSlot('malam') },
+      { short: 'Hafal', term: 'Sabaq', done: false, active: true, desc: 'Hafalkan 5 ayat baru QS. An-Naba’ lewat 4 langkah tenang.', cta: 'Mulai →', action: () => goTab('sabaq') },
+      { short: 'Ulang', term: 'Sabqi', done: false, desc: 'Ulangi hafalan 7 hari terakhir agar kuat menempel.', cta: 'Buka →', action: () => goTab('mushaf') },
+      { short: 'Shalat', term: 'Rabt', done: true, desc: 'Bacalah ayat barumu di rakaat shalat fardhu atau sunnah.', cta: 'Tandai', action: () => document.getElementById('leafPrayers').scrollIntoView({ behavior: 'smooth', block: 'center' }) },
+      { short: 'Jaga', term: 'Manzil', done: true, desc: 'Ulang terjadwal surah lama supaya tetap awet.', cta: 'Uji →', action: () => goTab('quiz') }
+    ];
+
+    const GLOSSARY = [
+      { key: 'tahdhir', term: 'Tahdhir', plain: 'Dengar', desc: 'Mendengarkan bacaan porsi esok hari sebelum tidur agar menghafal jadi jauh lebih cepat.' },
+      { key: 'sabaq', term: 'Sabaq', plain: 'Hafal', desc: 'Potongan ayat baru hari ini, dibagi sedikit demi sedikit sesuai waktumu.' },
+      { key: 'sabqi', term: 'Sabqi', plain: 'Ulang', desc: 'Mengulang hafalan 7 hari terakhir setiap hari agar berpindah ke memori jangka panjang.' },
+      { key: 'rabt', term: 'Rabt', plain: 'Shalat & Sambung', desc: 'Menyambung akhir ayat ke awal ayat berikutnya lalu membacanya saat shalat.' },
+      { key: 'manzil', term: 'Manzil', plain: 'Jaga Lama', desc: 'Jadwal otomatis mengulang surah yang sudah lama hafal agar tetap terjaga.' },
+      { key: 'waqaf', term: 'Waqaf & Ibtida’', plain: 'Batas Berhenti Aman', desc: 'Tanda berhenti resmi Mushaf (seperti \u00A0ۚ, \u00A0ۙ, \u00A0ۗ) di tengah maupun akhir ayat agar makna selalu utuh saat berhenti atau mengulang.' },
+      { key: 'mutasyabihat', term: 'Mutasyabihat', plain: 'Ayat Mirip', desc: 'Pasangan ayat yang awal bunyinya hampir sama agar tidak tertukar saat membaca.' },
+      { key: 'udzur', term: 'Udzur Syar’i', plain: 'Mode Istirahat', desc: 'Pelindung catatan harian saat sakit, safar, atau haid dengan target simakan audio ringan.' }
+    ];
+
+    const QARIS = ['Syaikh Al-Husary', 'Syaikh Al-Minshawi', 'Syaikh Mishary Alafasy'];
+
+    const AYAT = [
+      { n: 1, waqaf: 'ۚ', words: [{ ar: 'عَمَّ', tr: 'Tentang apa', tj: 'accent' }, { ar: 'يَتَسَآءَلُونَ', tr: 'mereka bertanya', tj: 'rose' }], idn: 'Tentang apakah mereka saling bertanya-tanya?' },
+      { n: 2, waqaf: 'ۙ', words: [{ ar: 'عَنِ', tr: 'Tentang', tj: '' }, { ar: 'ٱلنَّبَإِ', tr: 'berita', tj: 'accent' }, { ar: 'ٱلْعَظِيمِ', tr: 'yang besar', tj: 'warm' }], idn: 'Tentang berita yang besar (hari Kebangkitan),' },
+      { n: 3, waqaf: 'ۗ', words: [{ ar: 'ٱلَّذِى', tr: 'yang', tj: '' }, { ar: 'هُمْ', tr: 'mereka', tj: '' }, { ar: 'فِيهِ', tr: 'tentangnya', tj: '' }, { ar: 'مُخْتَلِفُونَ', tr: 'berselisih', tj: 'warm' }], idn: 'yang dalam hal itu mereka berselisih.' },
+      { n: 4, waqaf: 'ۙ', words: [{ ar: 'كَلَّا', tr: 'Tidak!', tj: '' }, { ar: 'سَيَعْلَمُونَ', tr: 'Kelak tahu', tj: 'warm' }], idn: 'Tidak! Kelak mereka akan mengetahui,' },
+      { n: 5, waqaf: '', words: [{ ar: 'ثُمَّ', tr: 'kemudian', tj: 'accent' }, { ar: 'كَلَّا', tr: 'tidak!', tj: '' }, { ar: 'سَيَعْلَمُونَ', tr: 'kelak tahu', tj: 'warm' }], idn: 'sekali lagi tidak! Kelak mereka akan mengetahui.' }
+    ];
+
+    const CLAUSES = [
+      { id: 1, ar: 'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ', waqaf: 'ۚ', label: 'Berhenti aman (\u00A0ۚ)' },
+      { id: 2, ar: 'لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ', waqaf: 'ۚ', label: 'Berhenti aman (\u00A0ۚ)' },
+      { id: 3, ar: 'لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ', waqaf: 'ۗ', label: 'Baik berhenti (\u00A0ۗ)' },
+      { id: 4, ar: 'مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ', waqaf: 'ۚ', label: 'Berhenti aman (\u00A0ۚ)' }
+    ];
+    const POOL_ORDER = [CLAUSES[2], CLAUSES[0], CLAUSES[3], CLAUSES[1]];
+
+    function toArabicNum(n) {
+      const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+      return String(n).replace(/\d/g, d => digits[Number(d)]);
+    }
+
+    function waqafBadge(sign) {
+      if (!sign) return '';
+      return `<span class="waqaf-sign" aria-label="Tanda waqaf ${sign}">&nbsp;${sign}</span>`;
+    }
+
+    function ayahMarker(numAr) {
+      const s = String(numAr);
+      const sz = s.length > 1 ? '10px' : '12px';
+      return `<span class="ayah-rosette" aria-label="Tanda akhir ayat ${s}"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="6" y="6" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.35" fill="var(--bg-surface)" fill-opacity="0.7"/><rect x="6" y="6" width="16" height="16" rx="2" transform="rotate(45 14 14)" stroke="currentColor" stroke-width="1.35" fill="var(--bg-surface)" fill-opacity="0.7"/><circle cx="14" cy="14" r="7.2" fill="var(--bg-folio)" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.5"/></svg><span class="ayah-rosette-num" style="font-size:${sz};">${s}</span></span>`;
+    }
+
+    function ayahEnd(waqaf, numAr) {
+      return `${waqafBadge(waqaf)}${ayahMarker(numAr)}`;
+    }
+
+    const UTUH_QUIZ = {
+      prompt: { ar: 'عَنِ ٱلنَّبَإِ ٱلْعَظِيمِ', waqaf: 'ۙ', numAr: '٢' },
+      options: [
+        { letter: 'A', ar: 'كَلَّا سَوْفَ تَعْلَمُونَ', waqaf: 'ۙ', numAr: '٣', correct: false },
+        { letter: 'B', ar: 'ٱلَّذِى هُمْ فِيهِ مُخْتَلِفُونَ', waqaf: 'ۗ', numAr: '٣', correct: true },
+        { letter: 'C', ar: 'كَلَّا سَيَعْلَمُونَ', waqaf: 'ۙ', numAr: '٤', correct: false }
+      ]
+    };
+
+    const PAGE_604 = [
+      { id: 0, s: 'الإخلاص', ar: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ', waqaf: 'ۚ', numAr: '١' },
+      { id: 1, s: 'الإخلاص', ar: 'ٱللَّهُ ٱلصَّمَدُ', waqaf: 'ۚ', numAr: '٢' },
+      { id: 2, s: 'الإخلاص', ar: 'لَمْ يَلِدْ وَلَمْ يُولَدْ', waqaf: 'ۙ', numAr: '٣' },
+      { id: 3, s: 'الإخلاص', ar: 'وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ', waqaf: '', numAr: '٤' },
+      { id: 4, s: 'الفلق', ar: 'قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ', waqaf: 'ۙ', numAr: '١' },
+      { id: 5, s: 'الفلق', ar: 'مِن شَرِّ مَا خَلَقَ', waqaf: 'ۙ', numAr: '٢' },
+      { id: 6, s: 'الفلق', ar: 'وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ', waqaf: 'ۙ', numAr: '٣' },
+      { id: 7, s: 'الفلق', ar: 'وَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِى ٱلْعُقَدِ', waqaf: 'ۙ', numAr: '٤' },
+      { id: 8, s: 'الفلق', ar: 'وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ', waqaf: '', numAr: '٥' }
+    ];
+
+    // --- HELPER: MODAL OPEN / FAST EXIT / OUTSIDE-TAP DISMISS ---
+    const MODAL_IDS = ['onboardingModal', 'glossaryModal', 'journeyModal', 'toastModal'];
+
+    function openModalEl(id) {
+      const el = document.getElementById(id);
+      el.dataset.openedAt = String(performance.now());
+      el.classList.remove('hidden');
+      void el.offsetHeight;
+      el.setAttribute('data-open', 'true');
+    }
+    function closeModalEl(id) {
+      const el = document.getElementById(id);
+      if (!el || el.getAttribute('data-open') !== 'true') return;
+      el.setAttribute('data-open', 'false');
+      setTimeout(() => {
+        if (el.getAttribute('data-open') === 'false') el.classList.add('hidden');
+      }, 170);
+    }
+
+    function initModalOutsideDismiss() {
+      let downTarget = null;
+      document.addEventListener('pointerdown', (e) => {
+        downTarget = e.target;
+
+        // Collapse top Uji panel when tapping outside it
+        const wrap = document.getElementById('simPanelWrap');
+        const box = document.getElementById('simControlBox');
+        if (wrap && wrap.getAttribute('data-open') === 'true' && box && !box.contains(e.target)) {
+          wrap.setAttribute('data-open', 'false');
+          document.getElementById('simToggleLabel').textContent = 'Uji ▾';
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        const now = performance.now();
+        MODAL_IDS.forEach(id => {
+          const modal = document.getElementById(id);
+          if (!modal || modal.getAttribute('data-open') !== 'true') return;
+          if (now - Number(modal.dataset.openedAt || 0) < 120) return;
+          const sheet = modal.querySelector('.modal-sheet');
+          if (!sheet) return;
+          const downOutside = !downTarget || !sheet.contains(downTarget);
+          const clickOutside = !sheet.contains(e.target);
+          if (downOutside && clickOutside) {
+            closeModalEl(id);
+          }
+        });
+      });
+
+      // Escape key closes any open modal or popup
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        MODAL_IDS.forEach(id => closeModalEl(id));
+        const wrap = document.getElementById('simPanelWrap');
+        if (wrap && wrap.getAttribute('data-open') === 'true') {
+          wrap.setAttribute('data-open', 'false');
+          document.getElementById('simToggleLabel').textContent = 'Uji ▾';
+        }
+      });
+    }
+
+    function toggleSimPanel() {
+      const wrap = document.getElementById('simPanelWrap');
+      const open = wrap.getAttribute('data-open') === 'true';
+      wrap.setAttribute('data-open', String(!open));
+      document.getElementById('simToggleLabel').textContent = open ? 'Uji ▾' : 'Tutup ▴';
+    }
+
+    // Theme Switch with Transition Suppression (Zero color smear, crisp icon morph after paint)
+    function toggleTheme() {
+      const suppress = document.createElement('style');
+      suppress.textContent = '#mutqin-v3, #mutqin-v3 *, #mutqin-v3 *::before, #mutqin-v3 *::after { transition: none !important; }';
+      document.head.appendChild(suppress);
+
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      document.getElementById('mutqin-v3').setAttribute('data-theme', state.theme);
+      document.getElementById('simThemeVal').textContent = state.theme === 'light' ? 'Cerah' : 'Gelap';
+
+      void document.body.offsetHeight;
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          suppress.remove();
+          document.getElementById('iconMoon').setAttribute('data-shown', String(state.theme === 'light'));
+          document.getElementById('iconSun').setAttribute('data-shown', String(state.theme === 'dark'));
+        });
+      });
+    }
+
+    function toggleBrake() {
+      state.brake = !state.brake;
+      document.getElementById('simBrakeVal').textContent = state.brake ? 'Aktif' : 'Off';
+      renderHeroDeck();
+      if (state.brake && state.slot !== 'pagi') setSlot('pagi');
+      else syncHeroDeckTransform(true);
+    }
+
+    function toggleUdzur() {
+      state.udzur = !state.udzur;
+      document.getElementById('simUdzurVal').textContent = state.udzur ? 'Aktif' : 'Off';
+      document.getElementById('udzurWrap').setAttribute('data-open', String(state.udzur));
+
+      const chip = document.getElementById('hudStreak');
+      chip.style.backgroundColor = state.udzur ? 'var(--sky-tint)' : 'var(--warm-tint)';
+      chip.style.color = state.udzur ? 'var(--sky-fg)' : 'var(--warm-fg)';
+
+      document.getElementById('iconFlame').setAttribute('data-shown', String(!state.udzur));
+      document.getElementById('iconShield').setAttribute('data-shown', String(state.udzur));
+
+      // Trigger one-shot ripple halo on chip
+      const ring = document.getElementById('hudBurstRing');
+      ring.classList.remove('anim-burst-ring');
+      void ring.offsetWidth;
+      ring.classList.add('anim-burst-ring');
+
+      if (state.udzur) {
+        const chk = document.getElementById('udzurCheckPath');
+        chk.classList.remove('svg-check-draw');
+        void chk.offsetWidth;
+        chk.classList.add('svg-check-draw');
+      }
+    }
+
+    // --- NAVIGATION + GLIDING DOCK THUMB ---
+    function animateArchRing() {
+      const circle = document.getElementById('archProgressCircle');
+      const numEl = document.getElementById('archPercentNum');
+      if (!circle || !numEl) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        circle.style.strokeDashoffset = '15.08';
+        numEl.textContent = '92%';
+        return;
+      }
+      circle.style.transitionDuration = '0ms';
+      circle.style.strokeDashoffset = '188.5';
+      void circle.getBoundingClientRect();
+      circle.style.transitionDuration = '720ms';
+      circle.style.strokeDashoffset = '15.08';
+
+      const start = performance.now();
+      const dur = 680;
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        numEl.textContent = Math.round(eased * 92) + '%';
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function goTab(t) {
+      const prevTab = state.tab;
+      state.tab = t;
+      const idx = TABS.indexOf(t);
+
+      // Glide dock indicator thumb
+      document.getElementById('dockThumb').style.transform = `translateX(${idx * 100}%)`;
+
+      TABS.forEach(k => {
+        const view = document.getElementById('view-' + k);
+        const btn = document.getElementById('nav-' + k);
+        const icon = btn.querySelector('.dock-icon');
+        const active = k === t;
+
+        if (active) {
+          view.classList.remove('hidden');
+          if (prevTab !== t) {
+            view.classList.remove('v3-enter');
+            void view.offsetWidth;
+            view.classList.add('v3-enter');
+          }
+          btn.style.color = 'var(--accent-fg)';
+          if (icon) icon.style.transform = 'translateY(-1px)';
+        } else {
+          view.classList.add('hidden');
+          btn.style.color = 'var(--text-muted)';
+          if (icon) icon.style.transform = 'translateY(0)';
+        }
+      });
+
+      if (t === 'home') animateArchRing();
+      if (t === 'sabaq') renderSabaq(true);
+      if (t === 'quiz') renderQuiz();
+      if (t === 'mushaf') renderMushaf();
+    }
+
+    // --- SWIPEABLE PAGI / SIANG / MALAM HERO DECK ---
+    function getSlotEmblem(kind) {
+      if (kind === 'brake') {
+        return `<span class="anim-emblem relative w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" style="background-color: var(--warm-tint); color: var(--warm-fg);">
+          <span class="pointer-events-none absolute inset-0 rounded-full anim-burst-ring" style="border: 1.5px solid var(--warm-dot);"></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M10 9v6M14 9v6"/></svg>
+        </span>`;
+      }
+      if (kind === 'pagi') {
+        return `<span class="anim-emblem w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path class="emblem-ray" d="M12 3v3M5.6 6.6l2.1 2.1M18.4 6.6l-2.1 2.1"/>
+            <path d="M7 16a5 5 0 0 1 10 0"/>
+            <path d="M3 16h18"/>
+          </svg>
+        </span>`;
+      }
+      if (kind === 'siang') {
+        return `<span class="anim-emblem w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" style="background-color: var(--warm-tint); color: var(--warm-fg);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path class="emblem-ray" d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>
+          </svg>
+        </span>`;
+      }
+      return `<span class="anim-emblem w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0" style="background-color: var(--bg-subtle); color: var(--text-secondary);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>
+          <path class="emblem-ray" d="M18 5v3M16.5 6.5h3"/>
+        </svg>
+      </span>`;
+    }
+
+    function renderHeroDeck() {
+      const track = document.getElementById('heroDeckTrack');
+
+      const pagiCard = state.brake ? `
+        <div class="hero-slide" data-slot="pagi" data-active="${state.slot === 'pagi'}">
+          <div class="card-scoop p-5">
+            <div class="scoop-pocket">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tnum" style="background-color: var(--warm-tint); color: var(--warm-fg);">Hal. 587</span>
+            </div>
+            <div class="space-y-3.5">
+              <div class="pr-20 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  ${getSlotEmblem('brake')}
+                  <p class="text-xs font-semibold uppercase tracking-[0.04em]" style="color: var(--warm-fg);">Jeda Ayat Baru</p>
+                </div>
+                <h2 class="text-lg font-bold tracking-[-0.02em] leading-snug">Kuatkan dulu sebelum lanjut</h2>
+                <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                  QS. Al-Muthaffifin kemarin masih agak ragu. Yuk mantapkan dulu tanpa mengurangi streak harianmu.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="goTab('mushaf'); setMSub('muta');" class="btn-base btn-caution flex-1 py-2.5 px-4 rounded-full text-xs font-semibold">
+                  Latih Ayat Mirip
+                </button>
+                <button onclick="goTab('mushaf'); setMSub('page');" class="btn-base btn-secondary py-2.5 px-4 rounded-full text-xs font-semibold">
+                  Mushaf
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>` : `
+        <div class="hero-slide" data-slot="pagi" data-active="${state.slot === 'pagi'}">
+          <div class="card-scoop p-5">
+            <div class="scoop-pocket">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tnum" style="background-color: var(--bg-surface); color: var(--text-secondary); box-shadow: var(--shadow-pill);">~12 mnt</span>
+            </div>
+            <div class="space-y-3.5">
+              <div class="pr-20 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  ${getSlotEmblem('pagi')}
+                  <p class="text-xs font-semibold uppercase tracking-[0.04em]" style="color: var(--accent-fg);">Sabaq (Hafal) · Ayat 1–5</p>
+                </div>
+                <h2 class="text-2xl font-bold tracking-[-0.025em] leading-tight">QS. An-Naba’</h2>
+                <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                  Mulai perlahan dengan mendengarkan Qari, lalu ulangi kata demi kata hingga lancar.
+                </p>
+              </div>
+              <button onclick="goTab('sabaq')" class="btn-base btn-primary w-full py-3 rounded-full text-xs font-semibold flex items-center justify-center gap-2">
+                <span>Mulai Menghafal</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>`;
+
+      const siangCard = `
+        <div class="hero-slide" data-slot="siang" data-active="${state.slot === 'siang'}">
+          <div class="card-scoop p-5">
+            <div class="scoop-pocket">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tnum" style="background-color: var(--warm-tint); color: var(--warm-fg);">7 Hal.</span>
+            </div>
+            <div class="space-y-3.5">
+              <div class="pr-20 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  ${getSlotEmblem('siang')}
+                  <p class="text-xs font-semibold uppercase tracking-[0.04em]" style="color: var(--warm-fg);">Sabqi (Ulang) · Hal. 583–589</p>
+                </div>
+                <h2 class="text-xl font-bold tracking-[-0.02em] leading-tight">Jaga hafalan pekan ini</h2>
+                <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                  Cek kelancaran dengan tutup ayat agar ingatan baru benar-benar melekat kuat.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="goTab('mushaf')" class="btn-base btn-primary flex-1 py-2.5 px-4 rounded-full text-xs font-semibold">
+                  Mulai Mengulang
+                </button>
+                <button onclick="goTab('quiz')" class="btn-base btn-secondary py-2.5 px-4 rounded-full text-xs font-semibold">
+                  Latihan Uji
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      const malamCard = `
+        <div class="hero-slide" data-slot="malam" data-active="${state.slot === 'malam'}">
+          <div class="card-scoop p-5">
+            <div class="scoop-pocket">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tnum" style="background-color: var(--bg-surface); color: var(--text-secondary); box-shadow: var(--shadow-pill);">10 mnt</span>
+            </div>
+            <div class="space-y-3.5">
+              <div class="pr-20 space-y-1.5">
+                <div class="flex items-center gap-2">
+                  ${getSlotEmblem('malam')}
+                  <p class="text-xs font-semibold uppercase tracking-[0.04em]" style="color: var(--text-muted);">Tahdhir (Dengar Esok)</p>
+                </div>
+                <h2 class="text-xl font-bold tracking-[-0.02em] leading-tight">QS. An-Naba’ : 6–10</h2>
+                <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                  Putar bacaan Qari sebelum tidur agar besok pagi menghafalnya jauh lebih ringan.
+                </p>
+              </div>
+              <button onclick="openToast('Tahdhir (Dengar) Selesai', 'Telingamu sudah akrab dengan QS. An-Naba’ ayat 6–10 untuk sesi besok pagi.')" class="btn-base btn-primary w-full py-3 rounded-full text-xs font-semibold">
+                Putar Bacaan Esok Hari
+              </button>
+            </div>
+          </div>
+        </div>`;
+
+      track.innerHTML = pagiCard + siangCard + malamCard;
+      syncHeroDeckTransform(false);
+    }
+
+    function syncHeroDeckTransform(retriggerEmblem = true) {
+      const idx = SLOTS.indexOf(state.slot);
+      const track = document.getElementById('heroDeckTrack');
+      const thumb = document.getElementById('slotThumb');
+
+      track.style.transform = `translate3d(calc(${-idx * 100}% - ${idx * 12}px), 0, 0)`;
+      thumb.style.transform = `translateX(${idx * 100}%)`;
+
+      SLOTS.forEach((k, i) => {
+        const b = document.getElementById('slot-' + k);
+        b.style.color = i === idx ? 'var(--text-primary)' : 'var(--text-muted)';
+        b.style.fontWeight = i === idx ? '600' : '500';
+
+        const dot = document.getElementById('dot-' + k);
+        dot.style.width = i === idx ? '22px' : '6px';
+        dot.style.backgroundColor = i === idx ? 'var(--btn-primary-bg)' : 'var(--border-strong)';
+      });
+
+      const slides = track.querySelectorAll('.hero-slide');
+      slides.forEach((slide, i) => {
+        const isActive = i === idx;
+        slide.setAttribute('data-active', String(isActive));
+        if (isActive && retriggerEmblem) {
+          const emblem = slide.querySelector('.anim-emblem');
+          if (emblem) {
+            emblem.classList.remove('anim-emblem');
+            void emblem.offsetWidth;
+            emblem.classList.add('anim-emblem');
+          }
+          slide.querySelectorAll('.emblem-ray').forEach(r => {
+            r.classList.remove('emblem-ray');
+            void r.getBoundingClientRect();
+            r.classList.add('emblem-ray');
+          });
+        }
+      });
+    }
+
+    function setSlot(s) {
+      state.slot = s;
+      syncHeroDeckTransform(true);
+    }
+
+    // Real-time Pointer / Touch Swipe Engine for Hero Cards
+    function initHeroSwipe() {
+      const viewport = document.getElementById('heroDeckViewport');
+      const track = document.getElementById('heroDeckTrack');
+      const thumb = document.getElementById('slotThumb');
+
+      let startX = 0;
+      let startY = 0;
+      let dx = 0;
+      let activePointer = null;
+      let isDragging = false;
+      let lockAxis = null;
+      let dragStartTime = 0;
+      let suppressNextClick = false;
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        activePointer = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        dx = 0;
+        isDragging = false;
+        lockAxis = null;
+        dragStartTime = performance.now();
+      });
+
+      viewport.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== activePointer) return;
+        const deltaX = e.clientX - startX;
+        const deltaY = e.clientY - startY;
+
+        if (!lockAxis) {
+          if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+          lockAxis = Math.abs(deltaX) >= Math.abs(deltaY) ? 'x' : 'y';
+          if (lockAxis === 'x') {
+            isDragging = true;
+            viewport.classList.add('is-dragging');
+            track.classList.add('is-dragging');
+            thumb.classList.add('is-dragging');
+            try { viewport.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+        if (lockAxis !== 'x') return;
+
+        const idx = SLOTS.indexOf(state.slot);
+        const w = track.clientWidth || 376;
+        // Soft rubber-band resistance past first / last slide
+        let adjusted = deltaX;
+        if ((idx === 0 && deltaX > 0) || (idx === SLOTS.length - 1 && deltaX < 0)) {
+          adjusted = deltaX * 0.24;
+        }
+        dx = adjusted;
+
+        const basePx = -idx * (w + 12);
+        track.style.transform = `translate3d(${basePx + dx}px, 0, 0)`;
+
+        // Live-link the Pagi/Siang/Malam sliding pill thumb during drag!
+        const thumbProgress = Math.max(0, Math.min(SLOTS.length - 1, idx - (dx / (w + 12))));
+        thumb.style.transform = `translateX(${thumbProgress * 100}%)`;
+      });
+
+      const finishDrag = (e) => {
+        if (e.pointerId !== activePointer) return;
+        activePointer = null;
+        if (!isDragging) return;
+
+        isDragging = false;
+        viewport.classList.remove('is-dragging');
+        track.classList.remove('is-dragging');
+        thumb.classList.remove('is-dragging');
+
+        const w = track.clientWidth || 376;
+        const elapsed = Math.max(1, performance.now() - dragStartTime);
+        const velocity = Math.abs(dx) / elapsed;
+        const idx = SLOTS.indexOf(state.slot);
+        let nextIdx = idx;
+
+        if (Math.abs(dx) > Math.min(68, w * 0.2) || (Math.abs(dx) > 26 && velocity > 0.35)) {
+          if (dx < 0 && idx < SLOTS.length - 1) nextIdx = idx + 1;
+          else if (dx > 0 && idx > 0) nextIdx = idx - 1;
+        }
+
+        if (Math.abs(dx) > 10) {
+          suppressNextClick = true;
+          setTimeout(() => { suppressNextClick = false; }, 60);
+        }
+
+        if (nextIdx !== idx && !state.hasSwiped) {
+          state.hasSwiped = true;
+        }
+
+        state.slot = SLOTS[nextIdx];
+        syncHeroDeckTransform(nextIdx !== idx);
+      };
+
+      viewport.addEventListener('pointerup', finishDrag);
+      viewport.addEventListener('pointercancel', finishDrag);
+
+      // Prevent button click firing accidentally right after a swipe
+      viewport.addEventListener('click', (e) => {
+        if (suppressNextClick) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      // Keyboard navigation support
+      viewport.addEventListener('keydown', (e) => {
+        const idx = SLOTS.indexOf(state.slot);
+        if (e.key === 'ArrowRight' && idx < SLOTS.length - 1) {
+          e.preventDefault();
+          setSlot(SLOTS[idx + 1]);
+        } else if (e.key === 'ArrowLeft' && idx > 0) {
+          e.preventDefault();
+          setSlot(SLOTS[idx - 1]);
+        }
+      });
+    }
+
+    // --- 5 LANGKAH CURVED WAVE + ORBS + POINTER BUBBLE ---
+    function selectOrb(idx) {
+      if (idx === state.activeOrb) return;
+      state.prevOrb = state.activeOrb;
+      state.activeOrb = idx;
+      renderWave(true);
+    }
+
+    function renderWave(animateDetail = false) {
+      const offsets = ['translate-y-0', '-translate-y-1', 'translate-y-0.5', '-translate-y-1', 'translate-y-0'];
+      const caretPositions = ['10%', '30%', '50%', '70%', '90%'];
+
+      const progressPath = document.getElementById('waveProgressPath');
+      if (progressPath) {
+        const len = typeof progressPath.getTotalLength === 'function' ? progressPath.getTotalLength() : 360;
+        const ratios = [0.02, 0.27, 0.52, 0.76, 1.0];
+        progressPath.style.strokeDasharray = String(len);
+        progressPath.style.strokeDashoffset = String(len * (1 - ratios[state.activeOrb]));
+      }
+
+      document.getElementById('waveOrbs').innerHTML = FIVE_STEPS.map((st, idx) => {
+        const selected = state.activeOrb === idx;
+        let bg = 'var(--bg-surface)';
+        let fg = 'var(--text-muted)';
+        let border = '1.5px solid var(--border-control)';
+        let inner = String(idx + 1);
+
+        if (st.done) {
+          bg = 'var(--accent-tint)';
+          fg = 'var(--accent-fg)';
+          border = selected ? '1.5px solid var(--accent-fg)' : '1.5px solid transparent';
+          inner = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+        } else if (st.active) {
+          bg = 'var(--btn-primary-bg)';
+          fg = 'var(--btn-primary-fg)';
+          border = '1.5px solid transparent';
+        } else if (selected) {
+          border = '1.5px solid var(--text-primary)';
+          fg = 'var(--text-primary)';
+        }
+
+        return `
+          <button onclick="selectOrb(${idx})" class="btn-base flex flex-col items-center gap-1.5 ${offsets[idx]}">
+            <span class="relative w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold tnum" style="background-color: ${bg}; color: ${fg}; border: ${border}; transform: ${selected ? 'scale(1.08)' : 'scale(1)'}; box-shadow: ${selected ? '0 0 0 4px var(--accent-tint)' : '0 0 0 3px var(--bg-canvas)'}; transition: transform 260ms cubic-bezier(0.2,0,0,1), box-shadow 260ms ease-out;">
+              ${selected && animateDetail ? '<span class="pointer-events-none absolute inset-0 rounded-full anim-burst-ring" style="border: 1.5px solid var(--accent-dot);"></span>' : ''}
+              ${inner}
+            </span>
+            <span class="text-xs ${selected ? 'font-bold' : 'font-medium'}" style="color: ${selected ? 'var(--text-primary)' : 'var(--text-muted)'};">${st.short}</span>
+          </button>`;
+      }).join('');
+
+      document.getElementById('pointerCaret').style.left = caretPositions[state.activeOrb];
+      const cur = FIVE_STEPS[state.activeOrb];
+      const dirClass = animateDetail ? (state.activeOrb > state.prevOrb ? 'anim-slide-r' : 'anim-slide-l') : '';
+      const detail = document.getElementById('waveDetail');
+      detail.className = `flex items-center justify-between gap-3 ${dirClass}`;
+      // Display format: "Sabaq (Hafal)"
+      detail.innerHTML = `
+        <div class="min-w-0 space-y-0.5">
+          <div class="flex items-center gap-1 text-xs">
+            <span class="font-bold">${cur.term}</span>
+            <span class="font-medium" style="color: var(--text-muted);">(${cur.short})</span>
+          </div>
+          <p class="text-xs leading-snug" style="color: var(--text-secondary);">${cur.desc}</p>
+        </div>
+        <button onclick="FIVE_STEPS[${state.activeOrb}].action()" class="btn-base btn-secondary px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">
+          ${cur.cta}
+        </button>`;
+    }
+
+    // --- PRAYER CHECKLIST WITH VECTOR CHECK DRAW + SPINE PROGRESS ---
+    function togglePrayer(i) {
+      state.prayers[i] = !state.prayers[i];
+      renderPrayers(i);
+    }
+
+    function renderPrayers(justToggled = -1) {
+      const names = ['Subuh', 'Dhuha', 'Maghrib'];
+      const doneCount = state.prayers.filter(Boolean).length;
+      document.getElementById('spineFill').style.height = `${Math.max(12, Math.round((doneCount / 3) * 100))}%`;
+      const counter = document.getElementById('prayerCounter');
+      counter.textContent = `${doneCount}/3`;
+      if (justToggled >= 0) {
+        counter.classList.remove('anim-text-swap');
+        void counter.offsetWidth;
+        counter.classList.add('anim-text-swap');
+      }
+
+      document.getElementById('leafPrayers').innerHTML = names.map((name, i) => {
+        const on = state.prayers[i];
+        const animateCheck = i === justToggled && on;
+        return `
+          <button onclick="togglePrayer(${i})" class="btn-base w-full px-3 py-1.5 rounded-full flex items-center justify-between text-xs font-medium" style="background-color: ${on ? 'var(--accent-tint)' : 'var(--bg-subtle)'}; color: ${on ? 'var(--accent-fg)' : 'var(--text-secondary)'};">
+            <span>${name}</span>
+            <span class="relative w-4 h-4 rounded-full flex items-center justify-center shrink-0" style="background-color: ${on ? 'var(--btn-primary-bg)' : 'transparent'}; color: ${on ? 'var(--btn-primary-fg)' : 'var(--text-muted)'}; border: ${on ? 'none' : '1px solid var(--border-control)'};">
+              ${animateCheck ? '<span class="pointer-events-none absolute inset-0 rounded-full anim-burst-ring" style="border: 1.5px solid var(--accent-dot);"></span>' : ''}
+              ${on ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline class="${animateCheck ? 'svg-check-draw' : ''}" points="20 6 9 17 4 12"/></svg>` : ''}
+            </span>
+          </button>`;
+      }).join('');
+    }
+
+    // --- TAB 2: HAFAL (SABAQ) ---
+    function setStep(n) {
+      const clamped = Math.max(1, Math.min(4, n));
+      const changed = clamped !== state.step;
+      state.prevStep = state.step;
+      state.prevAyahIdx = state.ayahIdx;
+      state.step = clamped;
+      if (clamped === 1) state.hideMode = 0;
+      if (clamped === 2 && state.hideMode === 0) state.hideMode = 1;
+      if (clamped === 4) state.hideMode = 2;
+      state.revealed = {};
+      state.lastFlippedWord = -1;
+      renderSabaq(changed, { stageChanged: changed });
+    }
+
+    function pickAyah(i) {
+      const clamped = Math.max(0, Math.min(AYAT.length - 1, i));
+      const changed = clamped !== state.ayahIdx;
+      state.prevStep = state.step;
+      state.prevAyahIdx = state.ayahIdx;
+      state.ayahIdx = clamped;
+      state.revealed = {};
+      state.lastFlippedWord = -1;
+      renderSabaq(changed, { ayahChanged: changed });
+    }
+
+    function toggleTajwid() {
+      state.tajwid = !state.tajwid;
+      document.getElementById('tajwidToggle').textContent = state.tajwid ? 'Tajwid: Aktif' : 'Tajwid: Off';
+      document.getElementById('tajwidKeyWrap').setAttribute('data-open', String(state.tajwid));
+      renderSabaq(false);
+    }
+
+    function setHide(m) {
+      state.hideMode = m;
+      state.revealed = {};
+      state.lastFlippedWord = -1;
+      renderSabaq(true);
+    }
+
+    function flipWord(i) {
+      state.revealed[i] = !state.revealed[i];
+      state.lastFlippedWord = i;
+      renderSabaq(false);
+    }
+
+    function togglePlaySabaq() {
+      state.playing = !state.playing;
+      const playLayer = document.getElementById('sabaqPlayIcon');
+      const pauseLayer = document.getElementById('sabaqPauseIcon');
+      const lbl = document.getElementById('sabaqPlayLabel');
+      const sub = document.getElementById('sabaqPlaySub');
+      const eq = document.getElementById('sabaqEqBars');
+      if (playLayer && pauseLayer) {
+        playLayer.setAttribute('data-shown', String(!state.playing));
+        pauseLayer.setAttribute('data-shown', String(state.playing));
+      }
+      if (lbl) lbl.textContent = state.playing ? 'Jeda' : 'Putar Bacaan';
+      if (sub) sub.textContent = state.playing ? 'Sedang memutar · 3× ulang' : 'Kecepatan normal · Ulang 3 kali';
+      if (eq) {
+        eq.classList.toggle('wave-on', state.playing);
+        eq.querySelectorAll('span').forEach(sp => {
+          sp.style.backgroundColor = state.playing ? 'var(--accent-dot)' : 'var(--border-strong)';
+        });
+      }
+    }
+
+    function addTikrar() {
+      const prevPct = Math.min(100, Math.round((state.tikrar / state.tikrarGoal) * 100));
+      state.tikrar += 1;
+      const hitMilestone = state.tikrar === 5 || state.tikrar === state.tikrarGoal;
+      if (state.tikrar === 5 && state.hideMode < 1) state.hideMode = 1;
+      if (state.tikrar >= state.tikrarGoal && state.hideMode < 2) state.hideMode = 2;
+      renderSabaq(false, { tikrarPlus: true, milestone: hitMilestone, prevPct });
+    }
+
+    // Two-Zone Gesture Engine for Tab 2 (Hafal):
+    // 1. Swipe on #arabicSwipeZone -> Change Ayah (Ayat 1-5)
+    // 2. Swipe on #stepControlCard or outer #sabaqMushafCard -> Change Stage (Dengar/Ulangi/Sambung/Cek Suara)
+    function initSabaqSwipe() {
+      const verseZone = document.getElementById('arabicSwipeZone');
+      const leaf = document.getElementById('arabicLeaf');
+      const mushafCard = document.getElementById('sabaqMushafCard');
+      const ctrlCard = document.getElementById('stepControlCard');
+
+      // Zone A: Verse Swipe -> Switch Ayah
+      if (verseZone && leaf) {
+        let startX = 0, startY = 0, dx = 0, ptr = null, dragging = false, axis = null, t0 = 0, suppressClick = false;
+
+        verseZone.addEventListener('pointerdown', (e) => {
+          if (state.step === 3) return; // Step 3 shows Ayat 1-5 together -> let card stage swipe handle it
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          e.stopPropagation(); // Keep verse swipe isolated from outer card stage swipe
+          ptr = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          dx = 0;
+          dragging = false;
+          axis = null;
+          t0 = performance.now();
+        });
+
+        verseZone.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== ptr) return;
+          const dX = e.clientX - startX;
+          const dY = e.clientY - startY;
+          if (!axis) {
+            if (Math.abs(dX) < 8 && Math.abs(dY) < 8) return;
+            axis = Math.abs(dX) >= Math.abs(dY) ? 'x' : 'y';
+            if (axis === 'x') {
+              dragging = true;
+              verseZone.classList.add('is-dragging');
+              leaf.classList.add('is-dragging');
+              leaf.classList.remove('anim-slide-r', 'anim-slide-l');
+              try { verseZone.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          }
+          if (axis !== 'x') return;
+          e.stopPropagation();
+
+          let adj = dX;
+          if ((state.ayahIdx === 0 && dX > 0) || (state.ayahIdx === AYAT.length - 1 && dX < 0)) {
+            adj = dX * 0.24;
+          }
+          dx = adj;
+          leaf.style.transform = `translate3d(${dx}px, 0, 0)`;
+          leaf.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 260));
+        });
+
+        const endVerseDrag = (e) => {
+          if (e.pointerId !== ptr) return;
+          ptr = null;
+          if (!dragging) return;
+          dragging = false;
+          verseZone.classList.remove('is-dragging');
+          leaf.classList.remove('is-dragging');
+
+          const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+          let nextIdx = state.ayahIdx;
+          if (Math.abs(dx) > 42 || (Math.abs(dx) > 20 && v > 0.32)) {
+            if (dx < 0 && state.ayahIdx < AYAT.length - 1) nextIdx = state.ayahIdx + 1;
+            else if (dx > 0 && state.ayahIdx > 0) nextIdx = state.ayahIdx - 1;
+          }
+
+          if (Math.abs(dx) > 10) {
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 60);
+          }
+
+          leaf.style.transform = '';
+          leaf.style.opacity = '';
+          if (nextIdx !== state.ayahIdx) pickAyah(nextIdx);
+        };
+
+        verseZone.addEventListener('pointerup', endVerseDrag);
+        verseZone.addEventListener('pointercancel', endVerseDrag);
+        verseZone.addEventListener('click', (e) => {
+          if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+        verseZone.addEventListener('keydown', (e) => {
+          if (state.step === 3) return;
+          if (e.key === 'ArrowRight' && state.ayahIdx < AYAT.length - 1) { e.preventDefault(); pickAyah(state.ayahIdx + 1); }
+          else if (e.key === 'ArrowLeft' && state.ayahIdx > 0) { e.preventDefault(); pickAyah(state.ayahIdx - 1); }
+        });
+        let lastVerseWheel = 0;
+        verseZone.addEventListener('wheel', (e) => {
+          if (state.step === 3) return;
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const now = performance.now();
+          if (now - lastVerseWheel < 360) return;
+          lastVerseWheel = now;
+          if (e.deltaX > 0 && state.ayahIdx < AYAT.length - 1) pickAyah(state.ayahIdx + 1);
+          else if (e.deltaX < 0 && state.ayahIdx > 0) pickAyah(state.ayahIdx - 1);
+        }, { passive: false });
+      }
+
+      // Zone B: Card Swipe (on #stepControlCard OR outer #sabaqMushafCard) -> Switch Stage (1-4)
+      function attachStageSwipe(primaryEl, pairedEl) {
+        if (!primaryEl) return;
+        let startX = 0, startY = 0, dx = 0, ptr = null, dragging = false, axis = null, t0 = 0, suppressClick = false;
+
+        primaryEl.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          // If drag started inside #arabicSwipeZone while single-ayah mode is active, Zone A owns it
+          if (primaryEl === mushafCard && state.step !== 3 && verseZone && verseZone.contains(e.target)) return;
+          ptr = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          dx = 0;
+          dragging = false;
+          axis = null;
+          t0 = performance.now();
+        });
+
+        primaryEl.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== ptr) return;
+          const dX = e.clientX - startX;
+          const dY = e.clientY - startY;
+          if (!axis) {
+            if (Math.abs(dX) < 8 && Math.abs(dY) < 8) return;
+            axis = Math.abs(dX) >= Math.abs(dY) ? 'x' : 'y';
+            if (axis === 'x') {
+              dragging = true;
+              primaryEl.classList.add('is-dragging');
+              if (pairedEl) pairedEl.classList.add('is-dragging');
+              primaryEl.classList.remove('anim-slide-r', 'anim-slide-l');
+              try { primaryEl.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          }
+          if (axis !== 'x') return;
+
+          let adj = dX;
+          if ((state.step === 1 && dX > 0) || (state.step === 4 && dX < 0)) {
+            adj = dX * 0.24;
+          }
+          dx = adj;
+          primaryEl.style.transform = `translate3d(${dx}px, 0, 0)`;
+          primaryEl.style.opacity = String(Math.max(0.7, 1 - Math.abs(dx) / 340));
+          if (pairedEl) {
+            pairedEl.style.transform = `translate3d(${dx * 0.42}px, 0, 0)`;
+          }
+        });
+
+        const endStageDrag = (e) => {
+          if (e.pointerId !== ptr) return;
+          ptr = null;
+          if (!dragging) return;
+          dragging = false;
+          primaryEl.classList.remove('is-dragging');
+          if (pairedEl) pairedEl.classList.remove('is-dragging');
+
+          const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+          let nextStep = state.step;
+          if (Math.abs(dx) > 48 || (Math.abs(dx) > 22 && v > 0.34)) {
+            if (dx < 0 && state.step < 4) nextStep = state.step + 1;
+            else if (dx > 0 && state.step > 1) nextStep = state.step - 1;
+          }
+
+          if (Math.abs(dx) > 10) {
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 60);
+          }
+
+          primaryEl.style.transform = '';
+          primaryEl.style.opacity = '';
+          if (pairedEl) pairedEl.style.transform = '';
+          if (nextStep !== state.step) setStep(nextStep);
+        };
+
+        primaryEl.addEventListener('pointerup', endStageDrag);
+        primaryEl.addEventListener('pointercancel', endStageDrag);
+        primaryEl.addEventListener('click', (e) => {
+          if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+        primaryEl.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' && state.step < 4) { e.preventDefault(); setStep(state.step + 1); }
+          else if (e.key === 'ArrowLeft' && state.step > 1) { e.preventDefault(); setStep(state.step - 1); }
+        });
+        let lastStageWheel = 0;
+        primaryEl.addEventListener('wheel', (e) => {
+          if (primaryEl === mushafCard && state.step !== 3 && verseZone && verseZone.contains(e.target)) return;
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+          e.preventDefault();
+          const now = performance.now();
+          if (now - lastStageWheel < 360) return;
+          lastStageWheel = now;
+          if (e.deltaX > 0 && state.step < 4) setStep(state.step + 1);
+          else if (e.deltaX < 0 && state.step > 1) setStep(state.step - 1);
+        }, { passive: false });
+      }
+
+      attachStageSwipe(ctrlCard, mushafCard);
+      attachStageSwipe(mushafCard, ctrlCard);
+    }
+
+    function renderSabaq(animateStage = false, fx = {}) {
+      const stages = [{ num: 1, t: 'Dengar' }, { num: 2, t: 'Ulangi' }, { num: 3, t: 'Sambung' }, { num: 4, t: 'Cek Suara' }];
+      stages.forEach(s => {
+        const el = document.getElementById('st-' + s.num);
+        const passed = s.num <= state.step;
+        const active = s.num === state.step;
+        el.innerHTML = `
+          <div class="h-1.5 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+            <div class="step-bar-fill h-full w-full rounded-full" style="background-color: var(--btn-primary-bg); transform: scaleX(${passed ? 1 : 0});"></div>
+          </div>
+          <p class="font-semibold truncate" style="color: ${active ? 'var(--text-primary)' : 'var(--text-muted)'};">${s.t}</p>`;
+      });
+
+      const stageDots = document.getElementById('stageDots');
+      if (stageDots) {
+        stageDots.innerHTML = stages.map(s => `
+          <button onclick="setStep(${s.num})" aria-label="Tahap ${s.t}" class="swipe-dot btn-base" style="width:${s.num === state.step ? '20px' : '6px'}; background-color:${s.num === state.step ? 'var(--btn-primary-bg)' : 'var(--border-strong)'};"></button>`).join('');
+      }
+
+      const pillsEl = document.getElementById('ayahPillRow');
+      pillsEl.classList.toggle('hidden', state.step === 3);
+      pillsEl.innerHTML = AYAT.map((a, i) => `
+        <button onclick="pickAyah(${i})" class="btn-base px-3 py-1 rounded-full text-xs font-semibold shrink-0" style="background-color: ${i === state.ayahIdx ? 'var(--accent-tint)' : 'transparent'}; color: ${i === state.ayahIdx ? 'var(--accent-fg)' : 'var(--text-muted)'};">
+          Ayat ${a.n}
+        </button>`).join('');
+
+      const ayahDots = document.getElementById('ayahDots');
+      if (ayahDots) {
+        ayahDots.classList.toggle('hidden', state.step === 3);
+        ayahDots.innerHTML = AYAT.map((a, i) => `
+          <button onclick="pickAyah(${i})" aria-label="Ayat ${a.n}" class="swipe-dot btn-base" style="width:${i === state.ayahIdx ? '18px' : '5px'}; height:5px; background-color:${i === state.ayahIdx ? 'var(--accent-dot)' : 'var(--border-control)'};"></button>`).join('');
+      }
+
+      const item = AYAT[state.ayahIdx];
+      document.getElementById('ayahIndexLabel').textContent = state.step === 3 ? 'Ayat 1–5' : `Ayat ${item.n} / 5`;
+      const hint = document.getElementById('stepStageHint');
+      hint.textContent = { 1: 'Dengar & pahami', 2: 'Ketuk untuk cek', 3: 'Sambung lancar', 4: 'Tanpa melihat' }[state.step];
+
+      const tjColor = { accent: 'var(--accent-fg)', rose: 'var(--rose-fg)', warm: 'var(--warm-fg)' };
+      const leaf = document.getElementById('arabicLeaf');
+      const ctrl = document.getElementById('stepControlCard');
+
+      if (animateStage) {
+        const forward = fx.stageChanged
+          ? state.step >= state.prevStep
+          : state.ayahIdx >= state.prevAyahIdx;
+        leaf.classList.remove('anim-slide-r', 'anim-slide-l');
+        void leaf.offsetWidth;
+        leaf.classList.add(forward ? 'anim-slide-r' : 'anim-slide-l');
+        if (fx.stageChanged && ctrl) {
+          ctrl.classList.remove('anim-slide-r', 'anim-slide-l');
+          void ctrl.offsetWidth;
+          ctrl.classList.add(forward ? 'anim-slide-r' : 'anim-slide-l');
+        }
+      }
+
+      if (state.step === 3) {
+        leaf.innerHTML = `
+          <div class="w-full space-y-3.5 text-right">
+            <p class="text-2xl sm:text-3xl leading-loose">
+              ${AYAT.map(a => `${a.words.map(w => w.ar).join(' ')}${ayahEnd(a.waqaf, toArabicNum(a.n))}`).join(' ')}
+            </p>
+            <div class="p-3.5 rounded-[18px] border border-dashed text-right space-y-1" style="background-color: var(--bg-surface); border-color: var(--border-control);">
+              <p dir="ltr" class="text-xs font-sans font-medium text-left" style="color: var(--text-muted);">Jembatan ke Ayat Berikutnya (Ayat 6)</p>
+              <p class="text-2xl">أَلَمْ نَجْعَلِ ٱلْأَرْضَ مِهَـٰدًا${ayahEnd('ۙ', '٦')}</p>
+            </div>
+          </div>`;
+      } else {
+        leaf.innerHTML = item.words.map((w, idx) => {
+          const masked = state.hideMode === 2 || (state.hideMode === 1 && idx % 2 === 1);
+          const anim = idx === state.lastFlippedWord ? 'anim-word-reveal' : '';
+          if (masked && !state.revealed[idx]) {
+            return `<button onclick="flipWord(${idx})" class="btn-base ${anim} px-4 py-0.5 rounded-full border border-dashed text-base font-sans font-semibold" style="background-color: var(--accent-tint); border-color: var(--accent-fg); color: var(--accent-fg);">•••</button>`;
+          }
+          const c = (state.tajwid && w.tj) ? `color:${tjColor[w.tj]};` : '';
+          return `<span onclick="flipWord(${idx})" class="cursor-pointer px-1 inline-block ${anim}" style="${c}">${w.ar}</span>`;
+        }).join('') + `<span class="inline-block whitespace-nowrap shrink-0">${ayahEnd(item.waqaf, toArabicNum(item.n))}</span>`;
+      }
+
+      document.getElementById('meaningWrap').setAttribute('data-open', String(state.step === 1));
+      document.getElementById('translationRow').textContent = `“${item.idn}”`;
+      document.getElementById('wbwRow').innerHTML = item.words.map((w, idx) => `
+        <div class="px-2.5 py-1 rounded-[12px] text-center ${animateStage ? 'anim-curtain' : ''}" style="background-color: var(--bg-surface); border: 1px solid var(--border-hairline); animation-delay: ${idx * 35}ms;">
+          <div class="font-quran text-lg leading-none">${w.ar}</div>
+          <div class="text-xs mt-1" style="color: var(--text-muted);">${w.tr}</div>
+        </div>`).join('');
+      if (state.step === 1) {
+        ctrl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="sabaqEqBars" class="${state.playing ? 'wave-on' : ''} flex items-end gap-0.5 h-4 shrink-0" aria-hidden="true">
+                <span class="w-1 rounded-full h-2" style="background-color: ${state.playing ? 'var(--accent-dot)' : 'var(--border-strong)'};"></span>
+                <span class="w-1 rounded-full h-3.5" style="background-color: ${state.playing ? 'var(--accent-dot)' : 'var(--border-strong)'};"></span>
+                <span class="w-1 rounded-full h-2.5" style="background-color: ${state.playing ? 'var(--accent-dot)' : 'var(--border-strong)'};"></span>
+                <span class="w-1 rounded-full h-3" style="background-color: ${state.playing ? 'var(--accent-dot)' : 'var(--border-strong)'};"></span>
+                <span class="w-1 rounded-full h-1.5" style="background-color: ${state.playing ? 'var(--accent-dot)' : 'var(--border-strong)'};"></span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate anim-text-swap">${QARIS[state.qariIdx]}</p>
+                <p id="sabaqPlaySub" class="text-xs tnum" style="color: var(--text-muted);">${state.playing ? 'Sedang memutar · 3× ulang' : 'Kecepatan normal · Ulang 3 kali'}</p>
+              </div>
+            </div>
+            <button onclick="state.qariIdx=(state.qariIdx+1)%QARIS.length; renderSabaq(false);" class="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium shrink-0">Ganti Qari</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="togglePlaySabaq()" class="btn-base btn-secondary w-[138px] h-10 px-3 shrink-0 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+              <span class="icon-morph-stack w-3.5 h-3.5 shrink-0">
+                <span id="sabaqPlayIcon" class="icon-morph-layer" data-shown="${!state.playing}">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </span>
+                <span id="sabaqPauseIcon" class="icon-morph-layer" data-shown="${state.playing}">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                </span>
+              </span>
+              <span id="sabaqPlayLabel">${state.playing ? 'Jeda' : 'Putar Bacaan'}</span>
+            </button>
+            <button onclick="setStep(2)" class="btn-base btn-primary flex-1 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap">Lanjut Mengulang</button>
+          </div>`;
+      } else if (state.step === 2) {
+        const pct = Math.min(100, Math.round((state.tikrar / state.tikrarGoal) * 100));
+        const initPct = typeof fx.prevPct === 'number' ? fx.prevPct : pct;
+        ctrl.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span style="color: var(--text-secondary);">Tampilan Kata</span>
+              <span class="relative font-semibold tnum ${fx.tikrarPlus ? 'anim-text-swap' : ''}" style="color: var(--accent-fg);">
+                ${fx.milestone ? '<span class="pointer-events-none absolute -inset-1.5 rounded-full anim-burst-ring" style="border: 1.5px solid var(--accent-dot);"></span>' : ''}
+                ${state.tikrar} / ${state.tikrarGoal} kali
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              ${[['Utuh', 0], ['Separuh', 1], ['Tertutup', 2]].map(([lbl, m]) => `
+                <button onclick="setHide(${m})" class="btn-base py-1.5 rounded-full font-medium" style="background-color: ${state.hideMode === m ? 'var(--accent-tint)' : 'var(--bg-subtle)'}; color: ${state.hideMode === m ? 'var(--accent-fg)' : 'var(--text-secondary)'};">${lbl}</button>`).join('')}
+            </div>
+            <div class="h-1.5 rounded-full overflow-hidden" style="background-color: var(--bg-subtle);">
+              <div id="tikrarBarFill" class="tikrar-bar h-full rounded-full" style="width:${initPct}%; background-color: var(--btn-primary-bg);"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 relative">
+            <button onclick="addTikrar()" class="btn-base btn-primary relative flex-1 py-2.5 px-4 rounded-full text-xs font-semibold tnum overflow-visible">
+              ${fx.tikrarPlus ? '<span class="pointer-events-none absolute left-1/2 -top-2 px-2 py-0.5 rounded-full text-[11px] font-bold anim-float-plus" style="background-color: var(--accent-tint); color: var(--accent-fg);">+1</span>' : ''}
+              Catat Ulangan (+1)
+            </button>
+            <button onclick="setStep(3)" class="btn-base btn-secondary py-2.5 px-4 rounded-full text-xs font-semibold">Sambung</button>
+          </div>`;
+        if (initPct !== pct) {
+          requestAnimationFrame(() => {
+            const fill = document.getElementById('tikrarBarFill');
+            if (fill) fill.style.width = `${pct}%`;
+          });
+        }
+      } else if (state.step === 3) {
+        ctrl.innerHTML = `
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+            Baca ayat 1–5 bersambung sampai awal ayat 6 sebanyak 3 kali agar transisi blok mengalir lancar.
+          </p>
+          <button onclick="setStep(4)" class="btn-base btn-primary w-full py-2.5 rounded-full text-xs font-semibold">Lanjut Cek Suara</button>`;
+      } else {
+        ctrl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="relative w-8 h-8 rounded-full flex items-center justify-center shrink-0" style="background-color: ${state.recState === 1 ? 'var(--rose-tint)' : 'var(--accent-tint)'}; color: ${state.recState === 1 ? 'var(--rose-fg)' : 'var(--accent-fg)'};">
+                ${state.recState === 1 ? '<span class="pointer-events-none absolute inset-0 rounded-full mic-sonar" style="border: 1.5px solid var(--rose-dot);"></span>' : ''}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+              </div>
+              <div>
+                <p class="text-xs font-bold">Cek Bacaan Mandiri</p>
+                <p class="text-xs" style="color: var(--text-muted);">${state.recState === 1 ? 'Merekam bacaanmu…' : (state.recState === 2 ? 'Rekaman siap diputar ulang' : 'Rekam suaramu lalu bandingkan')}</p>
+              </div>
+            </div>
+            <div class="${state.recState === 1 ? 'wave-on' : ''} flex items-end gap-1 h-5">
+              <span class="w-1 rounded-full h-2" style="background-color: ${state.recState === 1 ? 'var(--rose-dot)' : 'var(--accent-dot)'};"></span>
+              <span class="w-1 rounded-full h-3.5" style="background-color: ${state.recState === 1 ? 'var(--rose-dot)' : 'var(--accent-dot)'};"></span>
+              <span class="w-1 rounded-full h-2.5" style="background-color: ${state.recState === 1 ? 'var(--rose-dot)' : 'var(--accent-dot)'};"></span>
+              <span class="w-1 rounded-full h-1.5" style="background-color: ${state.recState === 1 ? 'var(--rose-dot)' : 'var(--accent-dot)'};"></span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="state.recState=(state.recState+1)%3; renderSabaq(false);" class="btn-base btn-secondary w-[128px] h-10 px-3 shrink-0 rounded-full text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap">${state.recState === 0 ? 'Rekam Suara' : (state.recState === 1 ? 'Hentikan' : 'Putar Ulang')}</button>
+            <button onclick="openToast('Sabaq (Hafal) Tersimpan', 'QS. An-Naba’ ayat 1–5 kini masuk jadwal Sabqi (Ulang) untuk 7 hari ke depan.')" class="btn-base btn-primary flex-1 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap">Tandai Lancar</button>
+          </div>`;
+      }
+    }
+
+    // --- TAB 3: UJI ---
+    function setQMode(m) {
+      const changed = state.qMode !== m;
+      state.qMode = m;
+      const pWaqaf = document.getElementById('quizPanelWaqaf');
+      const pUtuh = document.getElementById('quizPanelUtuh');
+      pWaqaf.classList.toggle('hidden', m !== 'waqaf');
+      pUtuh.classList.toggle('hidden', m !== 'utuh');
+
+      if (changed) {
+        const target = m === 'waqaf' ? pWaqaf : pUtuh;
+        target.classList.remove('anim-slide-r', 'anim-slide-l');
+        void target.offsetWidth;
+        target.classList.add(m === 'utuh' ? 'anim-slide-r' : 'anim-slide-l');
+      }
+      renderQuiz();
+    }
+
+    function renderUtuhQuiz() {
+      const promptEl = document.getElementById('utuhPromptVerse');
+      if (promptEl) {
+        promptEl.innerHTML = `${UTUH_QUIZ.prompt.ar}${ayahEnd(UTUH_QUIZ.prompt.waqaf, UTUH_QUIZ.prompt.numAr)}`;
+      }
+      const optsEl = document.getElementById('utuhOptions');
+      if (optsEl) {
+        optsEl.innerHTML = UTUH_QUIZ.options.map((o, idx) => `
+          <button onclick="pickUtuh(${idx}, this)" class="btn-base btn-secondary tile-clause w-full py-3 px-4 flex items-center justify-between gap-3 text-right overflow-hidden">
+            <span class="utuh-badge w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background-color: var(--bg-subtle); color: var(--text-secondary);">${o.letter}</span>
+            <span dir="rtl" class="font-quran text-[22px] leading-[2.05] flex-1 min-w-0 text-right">${o.ar}${ayahEnd(o.waqaf, o.numAr)}</span>
+          </button>`).join('');
+      }
+    }
+
+    function renderQuiz(justAddedId = -1) {
+      const idx = state.qMode === 'waqaf' ? 0 : 1;
+      document.getElementById('qTabThumb').style.transform = `translateX(${idx * 100}%)`;
+      ['waqaf', 'utuh'].forEach((k, i) => {
+        const b = document.getElementById('qtab-' + k);
+        b.style.color = i === idx ? 'var(--bg-surface)' : 'var(--text-secondary)';
+      });
+
+      const drop = document.getElementById('puzzleDrop');
+      if (state.assembled.length === 0) {
+        drop.innerHTML = `<p dir="ltr" class="text-xs font-sans text-center" style="color: var(--text-muted);">Ketuk potongan ayat di bawah secara berurutan (1–4)</p>`;
+      } else {
+        drop.innerHTML = state.assembled.map(id => {
+          const c = CLAUSES.find(x => x.id === id);
+          const anim = id === justAddedId ? 'anim-tile-lock' : '';
+          return `<div class="w-full rounded-[16px] px-3.5 py-2.5 flex items-center justify-between gap-2.5 overflow-hidden ${anim}" style="background-color: var(--accent-tint); color: var(--text-primary);">
+            <span class="font-quran text-[22px] leading-[2.05] flex-1 min-w-0 text-right break-words">${c.ar}${waqafBadge(c.waqaf)}</span>
+            <svg class="shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-fg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline class="${id === justAddedId ? 'svg-check-draw' : ''}" points="20 6 9 17 4 12"/></svg>
+          </div>`;
+        }).join('');
+      }
+
+      document.getElementById('puzzleBloom').classList.toggle('hidden', state.assembled.length !== CLAUSES.length);
+
+      document.getElementById('puzzlePool').innerHTML = POOL_ORDER.map(c => {
+        if (state.assembled.includes(c.id)) return '';
+        return `
+          <button id="clauseBtn-${c.id}" onclick="tapClause(${c.id})" class="btn-base btn-secondary tile-clause w-full py-3 px-4 flex items-center justify-between gap-3 text-right overflow-hidden">
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0" style="background-color: var(--bg-subtle); color: var(--text-secondary);">${c.label}</span>
+            <span dir="rtl" class="font-quran text-[22px] leading-[2.0] flex-1 min-w-0 text-right break-words">${c.ar}${waqafBadge(c.waqaf)}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function tapClause(id) {
+      const expected = state.assembled.length + 1;
+      const msg = document.getElementById('puzzleMsg');
+      const wrap = document.getElementById('puzzleMsgWrap');
+      wrap.setAttribute('data-open', 'true');
+
+      if (id === expected) {
+        state.assembled.push(id);
+        msg.style.backgroundColor = 'var(--accent-tint)';
+        msg.style.color = 'var(--accent-fg)';
+        msg.textContent = state.assembled.length === CLAUSES.length
+          ? 'Tepat sekali. Seluruh penggalan Ayat Kursi tersusun sesuai batas berhenti aman.'
+          : `Bagian ${id} benar. Lanjutkan ke penggalan berikutnya.`;
+        renderQuiz(id);
+      } else {
+        const btn = document.getElementById('clauseBtn-' + id);
+        if (btn) {
+          btn.classList.remove('anim-shake');
+          void btn.offsetWidth;
+          btn.classList.add('anim-shake');
+        }
+        msg.style.backgroundColor = 'var(--warm-tint)';
+        msg.style.color = 'var(--warm-fg)';
+        msg.textContent = 'Belum urut — coba ingat kelanjutan makna kalimat sebelumnya.';
+      }
+    }
+
+    function resetPuzzle() {
+      state.assembled = [];
+      document.getElementById('puzzleMsgWrap').setAttribute('data-open', 'false');
+      renderQuiz();
+    }
+
+    function pickUtuh(idx, btn) {
+      const msg = document.getElementById('utuhMsg');
+      const wrap = document.getElementById('utuhMsgWrap');
+      wrap.setAttribute('data-open', 'true');
+
+      if (UTUH_QUIZ.options[idx] && UTUH_QUIZ.options[idx].correct) {
+        msg.style.backgroundColor = 'var(--accent-tint)';
+        msg.style.color = 'var(--accent-fg)';
+        msg.textContent = 'Benar. Lanjutan QS. An-Naba’ ayat 2 adalah ayat ke-3 secara utuh.';
+        const badge = btn.querySelector('.utuh-badge');
+        badge.style.backgroundColor = 'var(--btn-primary-bg)';
+        badge.style.color = 'var(--btn-primary-fg)';
+        badge.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline class="svg-check-draw" points="20 6 9 17 4 12"/></svg>';
+      } else {
+        btn.classList.remove('anim-shake');
+        void btn.offsetWidth;
+        btn.classList.add('anim-shake');
+        msg.style.backgroundColor = 'var(--warm-tint)';
+        msg.style.color = 'var(--warm-fg)';
+        msg.textContent = 'Hampir tepat — perhatikan perbedaan akhiran ayat yang mirip.';
+      }
+    }
+
+    // --- TAB 4: MUSHAF ---
+    const MSUBS = ['page', 'heatmap', 'muta'];
+    function setMSub(s) {
+      const newIdx = MSUBS.indexOf(s);
+      const changed = state.mSub !== s;
+      const forward = newIdx >= state.prevMSubIdx;
+      state.prevMSubIdx = newIdx;
+      state.mSub = s;
+
+      const panels = {
+        page: document.getElementById('mushafPageView'),
+        heatmap: document.getElementById('mushafHeatView'),
+        muta: document.getElementById('mushafMutaView')
+      };
+      MSUBS.forEach(k => panels[k].classList.toggle('hidden', k !== s));
+      if (changed) {
+        const el = panels[s];
+        el.classList.remove('anim-slide-r', 'anim-slide-l');
+        void el.offsetWidth;
+        el.classList.add(forward ? 'anim-slide-r' : 'anim-slide-l');
+      }
+      renderMushaf();
+    }
+
+    function toggleBlind() {
+      state.blind = !state.blind;
+      state.revMushaf = {};
+      document.getElementById('blindLabel').textContent = state.blind ? 'Buka Semua' : 'Tutup Ayat';
+      document.getElementById('iconEyeOff').setAttribute('data-shown', String(!state.blind));
+      document.getElementById('iconEyeOn').setAttribute('data-shown', String(state.blind));
+      renderMushaf(true);
+    }
+
+    function tapMushaf(id) {
+      if (state.blind) state.revMushaf[id] = !state.revMushaf[id];
+      else state.flagMushaf[id] = !state.flagMushaf[id];
+      renderMushaf(false, id);
+    }
+
+    function renderMushaf(staggerRows = false, tappedId = -1) {
+      const idx = MSUBS.indexOf(state.mSub);
+      document.getElementById('mTabThumb').style.transform = `translateX(${idx * 100}%)`;
+      MSUBS.forEach((k, i) => {
+        const b = document.getElementById('mtab-' + k);
+        b.style.color = i === idx ? 'var(--bg-surface)' : 'var(--text-secondary)';
+      });
+
+      document.getElementById('mushafRows').innerHTML = PAGE_604.map((a, rowIdx) => {
+        const hidden = state.blind && !state.revMushaf[a.id];
+        const flagged = state.flagMushaf[a.id];
+        const rowAnim = staggerRows ? 'anim-curtain' : (a.id === tappedId ? 'anim-word-reveal' : '');
+        const delayStyle = staggerRows ? `animation-delay: ${rowIdx * 32}ms;` : '';
+        const surahDivider = a.id === 4
+          ? `<div class="pt-2.5 pb-1 flex items-center gap-2 text-xs" style="color: var(--text-muted);"><span class="flex-1 border-t" style="border-color: var(--border-hairline);"></span><span class="font-salam text-sm px-2">سُورَةُ ٱلْفَلَقِ</span><span class="flex-1 border-t" style="border-color: var(--border-hairline);"></span></div>`
+          : '';
+        if (hidden) {
+          return surahDivider + `
+            <button onclick="tapMushaf(${a.id})" class="btn-base ${rowAnim} w-full py-2 px-3.5 rounded-full border border-dashed flex items-center justify-between gap-2 text-xs font-sans font-medium" style="background-color: var(--bg-surface); border-color: var(--border-control); color: var(--text-secondary); ${delayStyle}">
+              <span class="inline-flex items-center gap-1.5"><span dir="rtl" class="font-quran text-lg leading-none inline-block whitespace-nowrap">${ayahEnd(a.waqaf, a.numAr)}</span><span>${a.s}</span></span>
+              <span>Ketuk untuk intip</span>
+            </button>`;
+        }
+        return surahDivider + `
+          <div onclick="tapMushaf(${a.id})" class="cursor-pointer ${rowAnim} px-3 py-1.5 rounded-[14px] flex items-center justify-between gap-2" style="${flagged ? 'background-color: var(--rose-tint);' : ''} transition: background-color 180ms ease-out; ${delayStyle}">
+            <span class="font-quran text-2xl leading-[2.05] flex-1 min-w-0 text-right">${a.ar}${ayahEnd(a.waqaf, a.numAr)}</span>
+            <span class="text-xs font-sans font-medium shrink-0" style="color: ${flagged ? 'var(--rose-fg)' : 'var(--text-muted)'};">${flagged ? 'Perlu latih' : 'Tandai'}</span>
+          </div>`;
+      }).join('');
+
+      const mutaA = document.getElementById('mutaVerseA');
+      if (mutaA) {
+        mutaA.innerHTML = `إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ${ayahEnd('ۙ', '١٣')} <span class="px-2 py-0.5 rounded-[10px]" style="background-color: var(--accent-tint); color: var(--accent-fg); box-decoration-break: clone; -webkit-box-decoration-break: clone;">وَإِنَّ ٱلْفُجَّارَ لَفِى جَحِيمٍ${ayahEnd('', '١٤')}</span>`;
+      }
+      const mutaB = document.getElementById('mutaVerseB');
+      if (mutaB) {
+        mutaB.innerHTML = `إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ${ayahEnd('ۙ', '٢٢')} <span class="px-2 py-0.5 rounded-[10px]" style="background-color: var(--rose-tint); color: var(--rose-fg); box-decoration-break: clone; -webkit-box-decoration-break: clone;">عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ${ayahEnd('ۙ', '٢٣')}</span>`;
+      }
+
+      const weak = [587, 591], recent = [582, 583, 584, 585, 586];
+      let html = '';
+      for (let p = 582; p <= 604; p++) {
+        let bg = 'var(--accent-tint)', fg = 'var(--accent-fg)', note = 'Hafalan sudah lancar · diulang 14 hari lagi.';
+        if (weak.includes(p)) { bg = 'var(--rose-tint)'; fg = 'var(--rose-fg)'; note = 'Perlu latihan tambahan · ada ayat mirip yang mudah tertukar.'; }
+        else if (recent.includes(p)) { bg = 'var(--warm-tint)'; fg = 'var(--warm-fg)'; note = 'Masuk masa Sabqi (Ulang) 7 hari pertama setelah menghafal.'; }
+        const sel = p === state.selectedHeatPage;
+        html += `<button onclick="showHeat(${p}, '${note}')" class="btn-base py-2 rounded-full text-xs font-semibold" style="background-color:${bg}; color:${fg}; box-shadow: ${sel ? '0 0 0 2px currentColor' : 'none'}; transform: ${sel ? 'scale(1.06)' : 'scale(1)'};">${p}</button>`;
+      }
+      document.getElementById('heatGrid').innerHTML = html;
+    }
+
+    function showHeat(p, note) {
+      state.selectedHeatPage = p;
+      renderMushaf(false);
+      const box = document.getElementById('heatDetail');
+      box.classList.remove('anim-text-swap');
+      void box.offsetWidth;
+      box.classList.add('anim-text-swap');
+      box.innerHTML = `
+        <p class="font-semibold tnum">Halaman ${p} · Mushaf Madinah</p>
+        <p style="color: var(--text-secondary); line-height: 1.5;">${note}</p>`;
+    }
+
+    function recordReview(summary) {
+      openToast('Evaluasi Tercatat', summary + '. Jadwal mengulangmu sudah disesuaikan.');
+    }
+
+    // --- TAB 5: SAYA (TACTILE SWITCH + COLLAPSE) ---
+    function toggleLeague() {
+      state.leagueOn = !state.leagueOn;
+      const sw = document.getElementById('leagueSwitch');
+      const knob = document.getElementById('leagueKnob');
+      sw.setAttribute('aria-checked', String(state.leagueOn));
+      sw.style.backgroundColor = state.leagueOn ? 'var(--btn-primary-bg)' : 'var(--bg-subtle)';
+      knob.style.backgroundColor = state.leagueOn ? 'var(--btn-primary-fg)' : 'var(--text-muted)';
+      knob.style.transform = state.leagueOn ? 'translateX(20px)' : 'translateX(0px)';
+
+      document.getElementById('leagueListWrap').setAttribute('data-open', String(state.leagueOn));
+      document.getElementById('leagueOffWrap').setAttribute('data-open', String(!state.leagueOn));
+    }
+
+    function toggleAlias() {
+      state.aliasOn = !state.aliasOn;
+      document.getElementById('aliasSwitch').textContent = state.aliasOn ? 'Aktif' : 'Nonaktif';
+      const nameEl = document.getElementById('myLeagueName');
+      nameEl.textContent = state.aliasOn ? 'Hamba_Istiqamah (Kamu)' : 'Taufiq Asshydiqi (Kamu)';
+      nameEl.classList.remove('anim-text-swap');
+      void nameEl.offsetWidth;
+      nameEl.classList.add('anim-text-swap');
+    }
+
+    // --- ONBOARDING, GLOSSARY, JOURNEY, TOAST ---
+    function openOnboarding(slideIdx = 0) {
+      state.prevObSlide = slideIdx;
+      state.obSlide = slideIdx;
+      openModalEl('onboardingModal');
+      renderOnboarding(false);
+    }
+    function closeOnboarding() { closeModalEl('onboardingModal'); }
+    function stepOnboarding(dir) {
+      const next = state.obSlide + dir;
+      if (next > 2) { closeOnboarding(); openToast('Selamat Datang di Mutqin', 'Jadwal hafalan harianmu sudah siap. Mulai perlahan dari porsi hari ini.'); return; }
+      state.prevObSlide = state.obSlide;
+      state.obSlide = Math.max(0, next);
+      renderOnboarding(true);
+    }
+
+    function renderOnboarding(animateDir = false) {
+      [0, 1, 2].forEach(i => {
+        const d = document.getElementById('obDot' + i);
+        d.style.width = i === state.obSlide ? '22px' : '6px';
+        d.style.backgroundColor = i === state.obSlide ? 'var(--btn-primary-bg)' : 'var(--border-control)';
+      });
+      document.getElementById('obBackBtn').classList.toggle('hidden', state.obSlide === 0);
+      document.getElementById('obNextBtn').textContent = state.obSlide === 2 ? 'Mulai Menghafal' : 'Lanjut';
+
+      const body = document.getElementById('obBody');
+      if (animateDir) {
+        body.classList.remove('anim-slide-r', 'anim-slide-l');
+        void body.offsetWidth;
+        body.classList.add(state.obSlide >= state.prevObSlide ? 'anim-slide-r' : 'anim-slide-l');
+      }
+
+      if (state.obSlide === 0) {
+        body.innerHTML = `
+          <div class="space-y-1">
+            <p class="text-xs font-semibold" style="color: var(--accent-fg);">LANGKAH 1 DARI 3</p>
+            <h2 class="text-lg font-bold tracking-[-0.02em]">5 langkah menjaga hafalan</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">Metode <em>Benteng Lima</em> dibagi menjadi 5 langkah harian yang ringan:</p>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            ${FIVE_STEPS.map((s, i) => `
+              <div class="p-2.5 rounded-[16px] flex items-start gap-2.5" style="background-color: var(--bg-subtle);">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center font-bold shrink-0 tnum" style="background-color: var(--bg-surface); color: var(--accent-fg);">${i + 1}</span>
+                <div class="min-w-0">
+                  <p class="font-semibold">${s.term} <span class="font-normal" style="color: var(--text-muted);">(${s.short})</span></p>
+                  <p class="leading-snug mt-0.5" style="color: var(--text-secondary);">${s.desc}</p>
+                </div>
+              </div>`).join('')}
+          </div>`;
+      } else if (state.obSlide === 1) {
+        body.innerHTML = `
+          <div class="space-y-1">
+            <p class="text-xs font-semibold" style="color: var(--accent-fg);">LANGKAH 2 DARI 3</p>
+            <h2 class="text-lg font-bold tracking-[-0.02em]">3 penjaga agar hafalan tetap ringan</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">Setiap penjaga menjaga kualitas hafalan tanpa rasa terbebani:</p>
+          </div>
+          <div class="space-y-2 text-xs">
+            <div class="p-3.5 rounded-[18px] space-y-0.5" style="background-color: var(--warm-tint); color: var(--warm-fg);">
+              <p class="font-bold">Jeda Tambah Ayat (Rem Hafalan)</p>
+              <p class="opacity-90 leading-snug">Bila halaman kemarin masih ragu, kita mantapkan dulu sebelum lanjut — tanpa hukuman.</p>
+            </div>
+            <div class="p-3.5 rounded-[18px] space-y-0.5" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+              <p class="font-bold">Waqaf & Ibtida’ (Batas Berhenti Aman)</p>
+              <p class="opacity-90 leading-snug">Kuis tidak pernah memotong ayat di tengah makna; selalu mengikuti tanda resmi Mushaf.</p>
+            </div>
+            <div class="p-3.5 rounded-[18px] space-y-0.5" style="background-color: var(--sky-tint); color: var(--sky-fg);">
+              <p class="font-bold">Udzur Syar’i (Mode Istirahat)</p>
+              <p class="opacity-90 leading-snug">Sedang sakit, safar, atau haid? Aktifkan kapan saja agar catatan harimu tetap aman.</p>
+            </div>
+          </div>`;
+      } else {
+        const tracks = ['Mulai Juz 30', 'Al-Baqarah', 'Pilih Sendiri'];
+        const mins = ['15 mnt (3 ayat)', '30 mnt (5 ayat)', '60 mnt (8 ayat)'];
+        const priors = ['An-Nas – Adh-Dhuha', 'Al-Mulk', 'Al-Kahf', 'Belum ada'];
+        body.innerHTML = `
+          <div class="space-y-1">
+            <p class="text-xs font-semibold" style="color: var(--accent-fg);">LANGKAH 3 DARI 3</p>
+            <h2 class="text-lg font-bold tracking-[-0.02em]">Sesuaikan ritme harianmu</h2>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="space-y-1.5">
+              <p class="font-semibold" style="color: var(--text-secondary);">Ingin mulai dari mana?</p>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${tracks.map((t, i) => `<button onclick="state.obTrack=${i}; renderOnboarding(false);" class="btn-base py-2 px-2 rounded-full font-semibold" style="background-color:${state.obTrack===i?'var(--accent-tint)':'var(--bg-subtle)'}; color:${state.obTrack===i?'var(--accent-fg)':'var(--text-secondary)'};">${t}</button>`).join('')}
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <p class="font-semibold" style="color: var(--text-secondary);">Waktu luang per hari</p>
+              <div class="grid grid-cols-3 gap-1.5 tnum">
+                ${mins.map((m, i) => `<button onclick="state.obMins=${i}; renderOnboarding(false);" class="btn-base py-2 px-1.5 rounded-full font-semibold" style="background-color:${state.obMins===i?'var(--accent-tint)':'var(--bg-subtle)'}; color:${state.obMins===i?'var(--accent-fg)':'var(--text-secondary)'};">${m}</button>`).join('')}
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <p class="font-semibold" style="color: var(--text-secondary);">Sudah punya hafalan sebelumnya?</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${priors.map((p, i) => {
+                  const on = state.obPrior.includes(i);
+                  return `<button onclick="toggleObPrior(${i})" class="btn-base px-3 py-1.5 rounded-full font-medium" style="background-color:${on?'var(--accent-tint)':'var(--bg-subtle)'}; color:${on?'var(--accent-fg)':'var(--text-secondary)'};">${on ? '✓ ' : '+ '}${p}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    function toggleObPrior(i) {
+      if (state.obPrior.includes(i)) state.obPrior = state.obPrior.filter(x => x !== i);
+      else state.obPrior.push(i);
+      renderOnboarding(false);
+    }
+
+    function openGlossary(highlightKey) {
+      document.getElementById('glossaryList').innerHTML = GLOSSARY.map(g => `
+        <div class="py-2.5 space-y-0.5 ${highlightKey === g.key ? 'px-3 -mx-3 rounded-[14px]' : ''}" style="${highlightKey === g.key ? 'background-color: var(--accent-tint);' : ''}">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold" style="color: ${highlightKey === g.key ? 'var(--accent-fg)' : 'var(--text-primary)'};">${g.term}</span>
+            <span class="font-medium" style="color: var(--text-muted);">(${g.plain})</span>
+          </div>
+          <p class="leading-snug" style="color: var(--text-secondary);">${g.desc}</p>
+        </div>`).join('');
+      openModalEl('glossaryModal');
+    }
+
+    function closeGlossary() { closeModalEl('glossaryModal'); }
+    function openJourneySheet() { openModalEl('journeyModal'); }
+    function closeJourneySheet() { closeModalEl('journeyModal'); }
+
+    function openToast(title, body) {
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastBody').textContent = body;
+      document.getElementById('toastIconWrap').innerHTML = `
+        <span class="pointer-events-none absolute inset-0 rounded-full anim-burst-ring" style="border: 2px solid var(--accent-dot);"></span>
+        <div class="w-12 h-12 rounded-full flex items-center justify-center" style="background-color: var(--accent-tint); color: var(--accent-fg);">
+          <svg width="24" height="24" viewBox="0 0 46 46" fill="none">
+            <circle cx="23" cy="23" r="20" stroke="currentColor" stroke-width="2.5" opacity="0.35" class="svg-circle-draw"/>
+            <polyline points="14 23.5 20.5 29.5 32 17" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" class="svg-check-draw"/>
+          </svg>
+        </div>`;
+      openModalEl('toastModal');
+    }
+    function closeToast() { closeModalEl('toastModal'); }
+
+    // Boot
+    renderHeroDeck();
+    initHeroSwipe();
+    initSabaqSwipe();
+    initModalOutsideDismiss();
+    renderWave(false);
+    renderPrayers(-1);
+    renderUtuhQuiz();
+    goTab('home');
+  </script>
+</body>
+</html>
