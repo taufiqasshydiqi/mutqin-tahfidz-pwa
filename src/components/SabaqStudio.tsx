@@ -8,7 +8,8 @@ import {
 } from '../data/quranCatalog';
 import { fetchSurahVerses } from '../services/quranApi';
 import type { HifzProfileDoc } from '../lib/bentengEngine';
-import { SegmentedTabs } from './SegmentedTabs';
+import { IconMic, IconPause, IconPlay } from './MutqinIcons';
+import { AyahEndMark } from './QuranEndMarks';
 
 interface SabaqStudioProps {
   profile: HifzProfileDoc;
@@ -19,17 +20,17 @@ interface SabaqStudioProps {
   isSaving: boolean;
 }
 
-const SABAQ_STEPS = [
-  { value: 1 as const, label: '1. Talqin' },
-  { value: 2 as const, label: '2. Tikrar' },
-  { value: 3 as const, label: '3. Rabt' },
-  { value: 4 as const, label: '4. Setor' },
+const STAGES: { num: 1 | 2 | 3 | 4; label: string; hint: string }[] = [
+  { num: 1, label: 'Dengar', hint: 'Dengar & pahami' },
+  { num: 2, label: 'Ulangi', hint: 'Ketuk untuk cek' },
+  { num: 3, label: 'Sambung', hint: 'Sambung lancar' },
+  { num: 4, label: 'Cek Suara', hint: 'Tanpa melihat' },
 ];
 
-const HIDE_LEVELS = [
-  { value: 0 as const, label: 'Utuh' },
-  { value: 1 as const, label: '50%' },
-  { value: 2 as const, label: 'Tertutup' },
+const HIDE_LEVELS: { value: 0 | 1 | 2; label: string }[] = [
+  { value: 0, label: 'Utuh' },
+  { value: 1, label: 'Separuh' },
+  { value: 2, label: 'Tertutup' },
 ];
 
 const TEMPO_STEPS = [0.75, 1, 1.25] as const;
@@ -51,6 +52,12 @@ export function SabaqStudio({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [showSurahPicker, setShowSurahPicker] = useState(false);
+
+  // Motion choreography state
+  const [leafAnim, setLeafAnim] = useState<{ dir: 'r' | 'l'; key: number } | null>(null);
+  const [ctrlAnim, setCtrlAnim] = useState<{ dir: 'r' | 'l'; key: number } | null>(null);
+  const [lastFlippedWord, setLastFlippedWord] = useState<number>(-1);
+  const [tikrarFxKey, setTikrarFxKey] = useState<number>(0);
 
   // Step 1 Audio state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -74,12 +81,61 @@ export function SabaqStudio({
   const recordedUrlRef = useRef<string | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
+  // Two-Zone Swipe Refs
+  const surahPickerRef = useRef<HTMLDivElement | null>(null);
+  const verseZoneRef = useRef<HTMLDivElement | null>(null);
+  const leafRef = useRef<HTMLDivElement | null>(null);
+  const mushafCardRef = useRef<HTMLDivElement | null>(null);
+  const ctrlCardRef = useRef<HTMLDivElement | null>(null);
+  const verseSwipeRef = useRef({
+    ptr: null as number | null,
+    startX: 0,
+    startY: 0,
+    dx: 0,
+    dragging: false,
+    axis: null as 'x' | 'y' | null,
+    t0: 0,
+    suppressClick: false,
+    lastWheel: 0,
+  });
+  const stageSwipeRef = useRef({
+    ptr: null as number | null,
+    startX: 0,
+    startY: 0,
+    dx: 0,
+    dragging: false,
+    axis: null as 'x' | 'y' | null,
+    t0: 0,
+    suppressClick: false,
+    lastWheel: 0,
+    source: null as 'mushaf' | 'ctrl' | null,
+  });
+
   const surahMeta =
     SURAH_CATALOG.find((s) => s.number === profile.activeSurah) ||
     SURAH_CATALOG.find((s) => s.number === 78)!;
 
   const activeQari =
     QARI_OPTIONS.find((q) => q.id === profile.preferredQari) || QARI_OPTIONS[0];
+
+  // Close inline surah picker popup when tapping outside or pressing Escape
+  useEffect(() => {
+    if (!showSurahPicker) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (surahPickerRef.current && !surahPickerRef.current.contains(e.target as Node)) {
+        setShowSurahPicker(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSurahPicker(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showSurahPicker]);
 
   useEffect(() => {
     let active = true;
@@ -96,6 +152,7 @@ export function SabaqStudio({
         setBridgeVerse(nextBridge);
         setSelectedIdx(0);
         setRevealedWords({});
+        setLastFlippedWord(-1);
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -213,17 +270,36 @@ export function SabaqStudio({
   }
 
   function switchStep(nextStep: 1 | 2 | 3 | 4) {
+    if (nextStep === step) return;
     stopAudio();
+    const dir = nextStep > step ? 'r' : 'l';
+    const stamp = Date.now();
+    setLeafAnim({ dir, key: stamp });
+    setCtrlAnim({ dir, key: stamp });
     setStep(nextStep);
     setRevealedWords({});
+    setLastFlippedWord(-1);
     if (nextStep === 1) setHideLevel(0);
     if (nextStep === 2 && hideLevel === 0) setHideLevel(1);
     if (nextStep === 4) setHideLevel(2);
   }
 
+  function pickAyah(nextIdx: number) {
+    if (verses.length === 0) return;
+    const clamped = Math.max(0, Math.min(verses.length - 1, nextIdx));
+    if (clamped === selectedIdx) return;
+    stopAudio();
+    const dir = clamped > selectedIdx ? 'r' : 'l';
+    setLeafAnim({ dir, key: Date.now() });
+    setSelectedIdx(clamped);
+    setRevealedWords({});
+    setLastFlippedWord(-1);
+  }
+
   function handleIncrementTikrar() {
     const next = tikrarCount + 1;
     setTikrarCount(next);
+    setTikrarFxKey((k) => k + 1);
     if (next === 5 && hideLevel < 1) setHideLevel(1);
     if (next >= tikrarGoal && hideLevel < 2) setHideLevel(2);
   }
@@ -237,7 +313,9 @@ export function SabaqStudio({
     }
 
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setMicNote('Peramban ini tidak mendukung perekam suara langsung. Silakan lafalkan mandiri lalu tekan Lulus Sabaq.');
+      setMicNote(
+        'Peramban ini tidak mendukung perekam suara langsung. Silakan lafalkan mandiri lalu tekan Tandai Lancar.'
+      );
       return;
     }
 
@@ -276,119 +354,351 @@ export function SabaqStudio({
       recorder.start();
       setIsRecording(true);
     } catch {
-      setMicNote('Izin mikrofon belum diberikan. Kamu tetap dapat menguji hafalan secara lisan mandiri.');
+      setMicNote(
+        'Izin mikrofon belum diberikan. Kamu tetap dapat menguji hafalan secara lisan mandiri.'
+      );
     }
+  }
+
+  // --- ZONE A: SWIPE VERSE -> SWITCH AYAH (Steps 1, 2, 4) ---
+  function onVersePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (step === 3 || verses.length <= 1) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.stopPropagation();
+    verseSwipeRef.current = {
+      ...verseSwipeRef.current,
+      ptr: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dx: 0,
+      dragging: false,
+      axis: null,
+      t0: performance.now(),
+    };
+  }
+
+  function onVersePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const st = verseSwipeRef.current;
+    if (e.pointerId !== st.ptr) return;
+    const dX = e.clientX - st.startX;
+    const dY = e.clientY - st.startY;
+    if (!st.axis) {
+      if (Math.abs(dX) < 8 && Math.abs(dY) < 8) return;
+      st.axis = Math.abs(dX) >= Math.abs(dY) ? 'x' : 'y';
+      if (st.axis === 'x') {
+        st.dragging = true;
+        verseZoneRef.current?.classList.add('is-dragging');
+        leafRef.current?.classList.add('is-dragging');
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (st.axis !== 'x') return;
+    e.stopPropagation();
+
+    let adj = dX;
+    if ((selectedIdx === 0 && dX > 0) || (selectedIdx === verses.length - 1 && dX < 0)) {
+      adj = dX * 0.24;
+    }
+    st.dx = adj;
+    if (leafRef.current) {
+      leafRef.current.style.transform = `translate3d(${adj}px, 0, 0)`;
+      leafRef.current.style.opacity = String(Math.max(0.55, 1 - Math.abs(adj) / 260));
+    }
+  }
+
+  function endVerseDrag(e: React.PointerEvent<HTMLDivElement>) {
+    const st = verseSwipeRef.current;
+    if (e.pointerId !== st.ptr) return;
+    st.ptr = null;
+    if (!st.dragging) return;
+    st.dragging = false;
+    verseZoneRef.current?.classList.remove('is-dragging');
+    leafRef.current?.classList.remove('is-dragging');
+
+    const v = Math.abs(st.dx) / Math.max(1, performance.now() - st.t0);
+    let nextIdx = selectedIdx;
+    if (Math.abs(st.dx) > 42 || (Math.abs(st.dx) > 20 && v > 0.32)) {
+      if (st.dx < 0 && selectedIdx < verses.length - 1) nextIdx = selectedIdx + 1;
+      else if (st.dx > 0 && selectedIdx > 0) nextIdx = selectedIdx - 1;
+    }
+    if (Math.abs(st.dx) > 10) {
+      st.suppressClick = true;
+      window.setTimeout(() => {
+        verseSwipeRef.current.suppressClick = false;
+      }, 60);
+    }
+    if (leafRef.current) {
+      leafRef.current.style.transform = '';
+      leafRef.current.style.opacity = '';
+    }
+    if (nextIdx !== selectedIdx) pickAyah(nextIdx);
+  }
+
+  function onVerseWheel(e: React.WheelEvent<HTMLDivElement>) {
+    if (step === 3 || verses.length <= 1) return;
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - verseSwipeRef.current.lastWheel < 360) return;
+    verseSwipeRef.current.lastWheel = now;
+    if (e.deltaX > 0 && selectedIdx < verses.length - 1) pickAyah(selectedIdx + 1);
+    else if (e.deltaX < 0 && selectedIdx > 0) pickAyah(selectedIdx - 1);
+  }
+
+  // --- ZONE B: SWIPE CARD (#stepControlCard OR outer #sabaqMushafCard) -> SWITCH STAGE (1-4) ---
+  function onStagePointerDown(
+    source: 'mushaf' | 'ctrl',
+    e: React.PointerEvent<HTMLDivElement>
+  ) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (
+      source === 'mushaf' &&
+      step !== 3 &&
+      verses.length > 1 &&
+      verseZoneRef.current?.contains(e.target as Node)
+    ) {
+      return;
+    }
+    stageSwipeRef.current = {
+      ...stageSwipeRef.current,
+      ptr: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dx: 0,
+      dragging: false,
+      axis: null,
+      t0: performance.now(),
+      source,
+    };
+  }
+
+  function onStagePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const st = stageSwipeRef.current;
+    if (e.pointerId !== st.ptr || !st.source) return;
+    const dX = e.clientX - st.startX;
+    const dY = e.clientY - st.startY;
+    const primaryEl = st.source === 'ctrl' ? ctrlCardRef.current : mushafCardRef.current;
+    const pairedEl = st.source === 'ctrl' ? mushafCardRef.current : ctrlCardRef.current;
+
+    if (!st.axis) {
+      if (Math.abs(dX) < 8 && Math.abs(dY) < 8) return;
+      st.axis = Math.abs(dX) >= Math.abs(dY) ? 'x' : 'y';
+      if (st.axis === 'x') {
+        st.dragging = true;
+        primaryEl?.classList.add('is-dragging');
+        pairedEl?.classList.add('is-dragging');
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (st.axis !== 'x') return;
+
+    let adj = dX;
+    if ((step === 1 && dX > 0) || (step === 4 && dX < 0)) {
+      adj = dX * 0.24;
+    }
+    st.dx = adj;
+    if (primaryEl) {
+      primaryEl.style.transform = `translate3d(${adj}px, 0, 0)`;
+      primaryEl.style.opacity = String(Math.max(0.7, 1 - Math.abs(adj) / 340));
+    }
+    if (pairedEl) {
+      pairedEl.style.transform = `translate3d(${adj * 0.42}px, 0, 0)`;
+    }
+  }
+
+  function endStageDrag(e: React.PointerEvent<HTMLDivElement>) {
+    const st = stageSwipeRef.current;
+    if (e.pointerId !== st.ptr) return;
+    st.ptr = null;
+    if (!st.dragging) return;
+    st.dragging = false;
+
+    const primaryEl = st.source === 'ctrl' ? ctrlCardRef.current : mushafCardRef.current;
+    const pairedEl = st.source === 'ctrl' ? mushafCardRef.current : ctrlCardRef.current;
+    primaryEl?.classList.remove('is-dragging');
+    pairedEl?.classList.remove('is-dragging');
+
+    const v = Math.abs(st.dx) / Math.max(1, performance.now() - st.t0);
+    let nextStep = step;
+    if (Math.abs(st.dx) > 48 || (Math.abs(st.dx) > 22 && v > 0.34)) {
+      if (st.dx < 0 && step < 4) nextStep = (step + 1) as 1 | 2 | 3 | 4;
+      else if (st.dx > 0 && step > 1) nextStep = (step - 1) as 1 | 2 | 3 | 4;
+    }
+    if (Math.abs(st.dx) > 10) {
+      st.suppressClick = true;
+      window.setTimeout(() => {
+        stageSwipeRef.current.suppressClick = false;
+      }, 60);
+    }
+    if (primaryEl) {
+      primaryEl.style.transform = '';
+      primaryEl.style.opacity = '';
+    }
+    if (pairedEl) {
+      pairedEl.style.transform = '';
+    }
+    if (nextStep !== step) switchStep(nextStep);
+  }
+
+  function onStageWheel(source: 'mushaf' | 'ctrl', e: React.WheelEvent<HTMLDivElement>) {
+    if (
+      source === 'mushaf' &&
+      step !== 3 &&
+      verses.length > 1 &&
+      verseZoneRef.current?.contains(e.target as Node)
+    ) {
+      return;
+    }
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+    const now = performance.now();
+    if (now - stageSwipeRef.current.lastWheel < 360) return;
+    stageSwipeRef.current.lastWheel = now;
+    if (e.deltaX > 0 && step < 4) switchStep((step + 1) as 1 | 2 | 3 | 4);
+    else if (e.deltaX < 0 && step > 1) switchStep((step - 1) as 1 | 2 | 3 | 4);
   }
 
   const tajwidColorStyle = (rule?: string | null): React.CSSProperties => {
     if (!profile.tajwidColors || !rule) return {};
-    if (rule === 'ghunnah') return { color: '#10B981' };
-    if (rule === 'mad_wajib') return { color: '#FF6B6B' };
-    if (rule === 'mad_aridh') return { color: '#D97706' };
-    if (rule === 'qalqalah') return { color: 'var(--color-sky-solid)' };
+    if (rule === 'ghunnah') return { color: 'var(--accent-fg)' };
+    if (rule === 'mad_wajib') return { color: 'var(--rose-fg)' };
+    if (rule === 'mad_aridh') return { color: 'var(--warm-fg)' };
+    if (rule === 'qalqalah') return { color: 'var(--sky-fg)' };
     return {};
   };
 
+  const activeStageMeta = STAGES[step - 1];
+  const tikrarPct = Math.min(100, Math.round((tikrarCount / tikrarGoal) * 100));
+  const hitTikrarMilestone = tikrarCount === 5 || tikrarCount >= tikrarGoal;
+
   return (
-    <section className="space-y-4 animate-view">
-      {/* Minimal Header + Concentric 4-Step Bar matching prototype */}
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
+    <section className="space-y-4 v3-enter">
+      {/* Header */}
+      <div className="space-y-3" ref={surahPickerRef}>
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setShowSurahPicker((v) => !v)}
-            className="text-left cursor-pointer"
+            className="text-left cursor-pointer min-w-0"
             title="Ketuk untuk memilih surah lain"
           >
-            <h1 className="text-base font-bold tracking-[-0.015em]">
-              QS. {surahMeta.nameLatin} : {profile.activeAyahStart}–{profile.activeAyahEnd}
-            </h1>
-            <p className="text-xs tnum" style={{ color: 'var(--color-text-tertiary)' }}>
-              Benteng 2 • Halaman {currentVerse?.pageNumber || surahMeta.startPage}
+            <p className="text-xs font-medium tnum" style={{ color: 'var(--text-muted)' }}>
+              Sabaq (Hafal) · Hal. {currentVerse?.pageNumber || surahMeta.startPage}
             </p>
+            <h1 className="text-lg font-bold tracking-[-0.02em] leading-tight truncate">
+              QS. {surahMeta.nameLatin} : {profile.activeAyahStart}–{profile.activeAyahEnd} ▾
+            </h1>
           </button>
 
           <button
             type="button"
             onClick={onToggleTajwid}
-            className="m-btn px-2.5 py-1 rounded-[8px] text-xs font-medium border shrink-0"
-            style={{
-              backgroundColor: profile.tajwidColors
-                ? 'var(--color-accent-subtle)'
-                : 'var(--color-bg-surface)',
-              borderColor: profile.tajwidColors ? 'transparent' : 'var(--color-border-subtle)',
-              color: profile.tajwidColors
-                ? 'var(--color-accent-text)'
-                : 'var(--color-text-secondary)',
-            }}
+            className="btn-base btn-secondary px-3 py-1 rounded-full text-xs font-medium shrink-0"
           >
-            Tajwid Warna: {profile.tajwidColors ? 'On' : 'Off'}
+            Tajwid: {profile.tajwidColors ? 'Aktif' : 'Off'}
           </button>
         </div>
 
-        {/* Optional unobtrusive Surah switcher revealed only when user taps the title */}
-        {showSurahPicker && (
-          <div
-            className="p-2.5 rounded-[12px] border flex items-center gap-2"
-            style={{
-              backgroundColor: 'var(--color-bg-surface)',
-              borderColor: 'var(--color-border-subtle)',
-            }}
-          >
-            <select
-              aria-label="Pilih Surah Sabaq"
-              value={profile.activeSurah}
-              onChange={(e) => {
-                const sNum = Number(e.target.value);
-                const m = SURAH_CATALOG.find((x) => x.number === sNum) || surahMeta;
-                onSelectCustomBlock(m.number, 1, Math.min(m.ayahCount, 5));
-                setShowSurahPicker(false);
-              }}
-              className="flex-1 text-xs font-medium px-2.5 py-1.5 rounded-[8px] border outline-none"
+        {/* Unobtrusive Surah Picker (Outside-Tap & Esc Dismissible) */}
+        <div className="collapse-grid" data-open={showSurahPicker ? 'true' : 'false'}>
+          <div className="collapse-inner">
+            <div
+              className="p-2.5 rounded-[16px] border flex items-center gap-2"
               style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                borderColor: 'var(--color-border-subtle)',
-                color: 'var(--color-text-primary)',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-control)',
               }}
             >
-              {SURAH_CATALOG.map((s) => (
-                <option key={s.number} value={s.number}>
-                  {s.number}. QS. {s.nameLatin} ({s.ayahCount} Ayat)
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => setShowSurahPicker(false)}
-              className="text-xs font-medium px-2 py-1 rounded-[8px] cursor-pointer"
-              style={{ color: 'var(--color-text-tertiary)' }}
-            >
-              Tutup
-            </button>
+              <select
+                aria-label="Pilih Surah Sabaq"
+                value={profile.activeSurah}
+                onChange={(e) => {
+                  const sNum = Number(e.target.value);
+                  const m = SURAH_CATALOG.find((x) => x.number === sNum) || surahMeta;
+                  onSelectCustomBlock(m.number, 1, Math.min(m.ayahCount, 5));
+                  setShowSurahPicker(false);
+                }}
+                className="flex-1 text-xs font-medium px-2.5 py-1.5 rounded-full border outline-none"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  borderColor: 'var(--border-hairline)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {SURAH_CATALOG.map((s) => (
+                  <option key={s.number} value={s.number}>
+                    {s.number}. QS. {s.nameLatin} ({s.ayahCount} Ayat)
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowSurahPicker(false)}
+                className="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
-        )}
+        </div>
 
-        <SegmentedTabs options={SABAQ_STEPS} value={step} onChange={switchStep} size="sm" tnum />
+        {/* Tapered 4-Step Progress Capsule Bar */}
+        <div className="grid grid-cols-4 gap-1.5 text-xs">
+          {STAGES.map((s) => {
+            const passed = s.num <= step;
+            const active = s.num === step;
+            return (
+              <button
+                key={s.num}
+                type="button"
+                onClick={() => switchStep(s.num)}
+                className="btn-base text-left space-y-1 py-0.5"
+              >
+                <div
+                  className="h-1.5 rounded-full overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-subtle)' }}
+                >
+                  <div
+                    className="step-bar-fill h-full w-full rounded-full"
+                    style={{
+                      backgroundColor: 'var(--btn-primary-bg)',
+                      transform: `scaleX(${passed ? 1 : 0})`,
+                    }}
+                  />
+                </div>
+                <p
+                  className="font-semibold truncate"
+                  style={{ color: active ? 'var(--text-primary)' : 'var(--text-muted)' }}
+                >
+                  {s.label}
+                </p>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Ayah Number Pills matching prototype */}
+      {/* Ayah Number Pills */}
       {step !== 3 && verses.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 tnum">
+        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 tnum">
           {verses.map((v, idx) => {
             const active = idx === selectedIdx;
             return (
               <button
                 key={v.ayahNumber}
                 type="button"
-                onClick={() => {
-                  stopAudio();
-                  setSelectedIdx(idx);
-                  setRevealedWords({});
-                }}
-                className="m-btn px-3 py-1.5 rounded-[10px] text-xs font-semibold shrink-0"
+                onClick={() => pickAyah(idx)}
+                className="btn-base px-3 py-1 rounded-full text-xs font-semibold shrink-0"
                 style={{
-                  backgroundColor: active ? 'var(--color-accent-subtle)' : 'var(--color-bg-surface)',
-                  color: active ? 'var(--color-accent-text)' : 'var(--color-text-tertiary)',
+                  backgroundColor: active ? 'var(--accent-tint)' : 'transparent',
+                  color: active ? 'var(--accent-fg)' : 'var(--text-muted)',
                 }}
               >
                 Ayat {v.ayahNumber}
@@ -398,408 +708,644 @@ export function SabaqStudio({
         </div>
       )}
 
-      {/* SACRED AYAH VIEWPORT (Generous Whitespace, Warm Mushaf Tone) */}
-      <div className="m-card p-6 space-y-5" style={{ backgroundColor: 'var(--color-bg-mushaf)' }}>
-        <div
-          className="flex items-center justify-between text-xs"
-          style={{ color: 'var(--color-text-tertiary)' }}
+      {/* BOOKMARK-RIBBON BOOK-LEAF MUSHAF CARD (Outer card swipe = Stage, Inner verse swipe = Ayah) */}
+      <div
+        ref={mushafCardRef}
+        onPointerDown={(e) => onStagePointerDown('mushaf', e)}
+        onPointerMove={onStagePointerMove}
+        onPointerUp={endStageDrag}
+        onPointerCancel={endStageDrag}
+        onWheel={(e) => onStageWheel('mushaf', e)}
+        onClickCapture={(e) => {
+          if (stageSwipeRef.current.suppressClick) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+        className="card-leaf swipe-surface swipe-glide p-5 relative space-y-4 overflow-x-clip"
+        style={{ backgroundColor: 'var(--bg-folio)' }}
+      >
+        {/* Sculpted Coral Silk Bookmark Ribbon */}
+        <svg
+          className="pointer-events-none absolute top-0 right-6 w-5 h-7"
+          viewBox="0 0 20 28"
+          fill="none"
+          aria-hidden="true"
         >
-          <span className="tnum font-medium">
-            {currentVerse
-              ? `${currentVerse.surahNumber} : ${currentVerse.ayahNumber}`
+          <path d="M0 0H20V26L10 20L0 26V0Z" fill="#E11D48" opacity="0.88" />
+        </svg>
+
+        <div
+          className="flex items-center justify-between text-xs pr-7"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <span className="tnum font-semibold">
+            {step === 3
+              ? `Ayat ${profile.activeAyahStart}–${profile.activeAyahEnd}`
+              : currentVerse
+              ? `Ayat ${currentVerse.ayahNumber} / ${verses[verses.length - 1]?.ayahNumber ?? verses.length}`
               : loadError
               ? 'Offline'
               : 'Memuat…'}
           </span>
-          <span className="font-medium">
-            {step === 1 && 'Tahap 1 • Talqin & Makna'}
-            {step === 2 && 'Tahap 2 • Tikrar Bertahap'}
-            {step === 3 && 'Tahap 3 • Rabt Antar-Ayat'}
-            {step === 4 && 'Tahap 4 • Evaluasi Mandiri'}
-          </span>
+          <span className="font-medium">{activeStageMeta.hint}</span>
         </div>
 
-        {loading ? (
-          <div className="py-10 text-center text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-            Menyiapkan teks Rasm Utsmani…
-          </div>
-        ) : loadError || !currentVerse ? (
-          <div className="py-8 text-center space-y-3">
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--color-coral-text)' }}>
-              {loadError || 'Ayat untuk surah ini belum tersedia offline.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => setReloadNonce((n) => n + 1)}
-              className="m-btn m-btn-secondary px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border"
-              style={{ borderColor: 'var(--color-border-subtle)' }}
-            >
-              Coba Muat Ulang
-            </button>
-          </div>
-        ) : step === 3 ? (
-          <div dir="rtl" className="w-full space-y-4 text-right py-2">
-            <p className="font-quran text-2xl sm:text-3xl leading-loose">
-              {verses.map((v) => (
-                <span key={v.ayahNumber} className="inline">
-                  {v.textUthmani}{' '}
-                  <span
-                    className="text-lg tnum"
-                    style={{ color: 'var(--color-text-tertiary)' }}
-                  >
-                    ﴿{v.ayahNumber}﴾
-                  </span>{' '}
-                </span>
-              ))}
-            </p>
-
-            {bridgeVerse && (
-              <div
-                className="p-3.5 rounded-[12px] border border-dashed text-right"
-                style={{
-                  backgroundColor: 'var(--color-bg-surface)',
-                  borderColor: 'var(--color-border-strong)',
-                }}
+        {/* Dedicated Swipeable Verse Zone (Zone A: Swipe/Scroll here = Switch Ayah) */}
+        <div
+          ref={verseZoneRef}
+          tabIndex={0}
+          aria-label="Area ayat. Geser kiri atau kanan untuk ganti ayat."
+          onPointerDown={onVersePointerDown}
+          onPointerMove={onVersePointerMove}
+          onPointerUp={endVerseDrag}
+          onPointerCancel={endVerseDrag}
+          onWheel={onVerseWheel}
+          onClickCapture={(e) => {
+            if (verseSwipeRef.current.suppressClick) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (step === 3) return;
+            if (e.key === 'ArrowRight' && selectedIdx < verses.length - 1) {
+              e.preventDefault();
+              pickAyah(selectedIdx + 1);
+            } else if (e.key === 'ArrowLeft' && selectedIdx > 0) {
+              e.preventDefault();
+              pickAyah(selectedIdx - 1);
+            }
+          }}
+          className="swipe-surface overflow-x-clip -mx-2 px-2 py-1 rounded-[18px] space-y-2"
+        >
+          {loading ? (
+            <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+              Menyiapkan teks Rasm Utsmani…
+            </div>
+          ) : loadError || !currentVerse ? (
+            <div className="py-8 text-center space-y-3">
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--rose-fg)' }}>
+                {loadError || 'Ayat untuk surah ini belum tersedia offline.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReloadNonce((n) => n + 1)}
+                className="btn-base btn-secondary px-4 h-9 rounded-full text-xs font-semibold"
               >
-                <p
-                  dir="ltr"
-                  className="text-xs font-sans font-medium mb-1 text-left"
-                  style={{ color: 'var(--color-text-tertiary)' }}
-                >
-                  Jembatan Baris Awal Blok Berikutnya (Ayat {bridgeVerse.ayahNumber}):
-                </p>
-                <p className="font-quran text-2xl">
-                  {bridgeVerse.textUthmani}{' '}
-                  <span className="text-base tnum" style={{ color: 'var(--color-text-tertiary)' }}>
-                    ﴿{bridgeVerse.ayahNumber}﴾
-                  </span>
-                </p>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div
-            dir="rtl"
-            className="font-quran text-3xl sm:text-4xl text-center py-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2"
-          >
-            {currentVerse.words.map((w, idx) => {
-              const masked = hideLevel === 2 || (hideLevel === 1 && idx % 2 === 1);
-              const isHidden = masked && !revealedWords[idx];
-              if (isHidden) {
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setRevealedWords((prev) => ({ ...prev, [idx]: true }))}
-                    className="m-btn px-4 py-0.5 rounded-[10px] border border-dashed text-base font-sans font-semibold"
-                    style={{
-                      backgroundColor: 'var(--color-accent-subtle)',
-                      borderColor: 'var(--color-accent-solid)',
-                      color: 'var(--color-accent-text)',
-                    }}
-                  >
-                    •••
-                  </button>
-                );
-              }
-              return (
-                <span
-                  key={idx}
-                  onClick={() => setRevealedWords((prev) => ({ ...prev, [idx]: !prev[idx] }))}
-                  className="cursor-pointer px-1"
-                  style={tajwidColorStyle(w.tajwid)}
-                >
-                  {w.ar}
-                </span>
-              );
-            })}
-            <span className="text-xl tnum" style={{ color: 'var(--color-text-tertiary)' }}>
-              ﴿{currentVerse.ayahNumber}﴾
-            </span>
-          </div>
-        )}
+                Coba Muat Ulang
+              </button>
+            </div>
+          ) : (
+            <div
+              key={leafAnim?.key ?? 'init'}
+              ref={leafRef}
+              dir="rtl"
+              className={`swipe-glide font-quran text-3xl sm:text-4xl text-center py-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 ${
+                leafAnim?.dir === 'r'
+                  ? 'anim-slide-r'
+                  : leafAnim?.dir === 'l'
+                  ? 'anim-slide-l'
+                  : ''
+              }`}
+            >
+              {step === 3 ? (
+                <div className="w-full space-y-3.5 text-right">
+                  <p className="text-2xl sm:text-3xl leading-loose">
+                    {verses.map((v) => (
+                      <React.Fragment key={v.ayahNumber}>
+                        {v.textUthmani}
+                        <AyahEndMark surahNumber={v.surahNumber} ayahNumber={v.ayahNumber} />{' '}
+                      </React.Fragment>
+                    ))}
+                  </p>
 
-        {/* Subtle Tajwid Key */}
-        {profile.tajwidColors && (
-          <div
-            className="flex flex-wrap items-center justify-center gap-3 text-xs pt-3 border-t"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-tertiary)',
-            }}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-              Ghunnah
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#FF6B6B]" />
-              Mad 4–5
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
-              Mad ’Aridh
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#0284C7]" />
-              Qalqalah
-            </span>
-          </div>
-        )}
-
-        {/* Word-by-word & Kemenag Translation (Step 1 only, clean like prototype) */}
-        {step === 1 && currentVerse && (
-          <div
-            className="space-y-3 pt-3 border-t"
-            style={{ borderColor: 'var(--color-border-subtle)' }}
-          >
-            {currentVerse.words.some((w) => w.tr) && (
-              <div dir="rtl" className="flex flex-wrap items-center justify-center gap-1.5">
-                {currentVerse.words.map((w, i) =>
-                  w.tr ? (
+                  {bridgeVerse && (
                     <div
-                      key={i}
-                      className="px-2.5 py-1.5 rounded-[10px] border text-center"
+                      className="p-3.5 rounded-[18px] border border-dashed text-right space-y-1"
                       style={{
-                        backgroundColor: 'var(--color-bg-surface)',
-                        borderColor: 'var(--color-border-subtle)',
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-control)',
                       }}
                     >
-                      <div className="font-quran text-lg leading-none">{w.ar}</div>
-                      <div
-                        className="text-xs mt-1"
-                        style={{ color: 'var(--color-text-tertiary)' }}
+                      <p
+                        dir="ltr"
+                        className="text-xs font-sans font-medium text-left"
+                        style={{ color: 'var(--text-muted)' }}
                       >
-                        {w.tr}
-                      </div>
+                        Jembatan ke Ayat Berikutnya (Ayat {bridgeVerse.ayahNumber})
+                      </p>
+                      <p className="text-2xl">
+                        {bridgeVerse.textUthmani}
+                        <AyahEndMark
+                          surahNumber={bridgeVerse.surahNumber}
+                          ayahNumber={bridgeVerse.ayahNumber}
+                        />
+                      </p>
                     </div>
-                  ) : null
+                  )}
+                </div>
+              ) : (
+                <>
+                  {currentVerse.words.map((w, idx) => {
+                    const masked = hideLevel === 2 || (hideLevel === 1 && idx % 2 === 1);
+                    const isHidden = masked && !revealedWords[idx];
+                    const animCls = idx === lastFlippedWord ? 'anim-word-reveal' : '';
+                    if (isHidden) {
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setRevealedWords((prev) => ({ ...prev, [idx]: true }));
+                            setLastFlippedWord(idx);
+                          }}
+                          className={`btn-base ${animCls} px-4 py-0.5 rounded-full border border-dashed text-base font-sans font-semibold`}
+                          style={{
+                            backgroundColor: 'var(--accent-tint)',
+                            borderColor: 'var(--accent-fg)',
+                            color: 'var(--accent-fg)',
+                          }}
+                        >
+                          •••
+                        </button>
+                      );
+                    }
+                    return (
+                      <span
+                        key={idx}
+                        onClick={() => {
+                          setRevealedWords((prev) => ({ ...prev, [idx]: !prev[idx] }));
+                          setLastFlippedWord(idx);
+                        }}
+                        className={`cursor-pointer px-1 inline-block ${animCls}`}
+                        style={tajwidColorStyle(w.tajwid)}
+                      >
+                        {w.ar}
+                      </span>
+                    );
+                  })}
+                  <AyahEndMark
+                    surahNumber={currentVerse.surahNumber}
+                    ayahNumber={currentVerse.ayahNumber}
+                  />
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Morphing Ayah Dots */}
+          {step !== 3 && verses.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5" aria-label="Indikator ayat">
+              {verses.map((v, i) => (
+                <button
+                  key={v.ayahNumber}
+                  type="button"
+                  onClick={() => pickAyah(i)}
+                  aria-label={`Ayat ${v.ayahNumber}`}
+                  className="swipe-dot btn-base"
+                  style={{
+                    width: i === selectedIdx ? '18px' : '5px',
+                    height: '5px',
+                    backgroundColor:
+                      i === selectedIdx ? 'var(--accent-dot)' : 'var(--border-control)',
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Collapsible Tajwid Key */}
+        <div className="collapse-grid" data-open={profile.tajwidColors ? 'true' : 'false'}>
+          <div className="collapse-inner">
+            <div
+              className="flex flex-wrap items-center justify-center gap-3.5 text-xs pt-3 border-t"
+              style={{
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: 'var(--accent-dot)' }}
+                />
+                Dengung
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: 'var(--rose-dot)' }}
+                />
+                Panjang 4–5
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: 'var(--warm-dot)' }}
+                />
+                Panjang Akhir
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: 'var(--sky-dot)' }}
+                />
+                Pantul
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Collapsible Word-by-Word & Kemenag Translation (Step 1 only) */}
+        <div
+          className="collapse-grid"
+          data-open={step === 1 && Boolean(currentVerse) ? 'true' : 'false'}
+        >
+          <div className="collapse-inner">
+            {currentVerse && (
+              <div
+                className="space-y-3 pt-3 border-t"
+                style={{ borderColor: 'var(--border-hairline)' }}
+              >
+                {currentVerse.words.some((w) => w.tr) && (
+                  <div dir="rtl" className="flex flex-wrap items-center justify-center gap-1.5">
+                    {currentVerse.words.map((w, i) =>
+                      w.tr ? (
+                        <div
+                          key={`${currentVerse.ayahNumber}_${i}`}
+                          className="px-2.5 py-1 rounded-[12px] text-center anim-curtain"
+                          style={{
+                            backgroundColor: 'var(--bg-surface)',
+                            border: '1px solid var(--border-hairline)',
+                            animationDelay: `${i * 35}ms`,
+                          }}
+                        >
+                          <div className="font-quran text-lg leading-none">{w.ar}</div>
+                          <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                            {w.tr}
+                          </div>
+                        </div>
+                      ) : null
+                    )}
+                  </div>
+                )}
+
+                {currentVerse.translationId && (
+                  <p
+                    className="text-xs text-center leading-relaxed"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    “{currentVerse.translationId}”
+                  </p>
                 )}
               </div>
             )}
-
-            {currentVerse.translationId && (
-              <p
-                className="text-xs text-center leading-relaxed"
-                style={{ color: 'var(--color-text-secondary)' }}
-              >
-                “{currentVerse.translationId}”
-              </p>
-            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* CLEAN STEP CONTROLLER CARD matching prototype */}
-      <div className="m-card p-5 space-y-4">
-        {step === 1 && (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold truncate">
-                  {activeQari.name} ({activeQari.role})
-                </p>
-                <div
-                  className="flex items-center gap-1.5 text-xs tnum mt-0.5"
-                  style={{ color: 'var(--color-text-tertiary)' }}
+      {/* SCULPTED ACTION CARD (Zone B: Swipe/Scroll here = Switch Stage 1-4) */}
+      <div className="space-y-2">
+        <div
+          key={ctrlAnim?.key ?? 'ctrl-init'}
+          ref={ctrlCardRef}
+          tabIndex={0}
+          aria-label="Kartu tahap hafalan. Geser kiri atau kanan untuk pindah tahap."
+          onPointerDown={(e) => onStagePointerDown('ctrl', e)}
+          onPointerMove={onStagePointerMove}
+          onPointerUp={endStageDrag}
+          onPointerCancel={endStageDrag}
+          onWheel={(e) => onStageWheel('ctrl', e)}
+          onClickCapture={(e) => {
+            if (stageSwipeRef.current.suppressClick) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight' && step < 4) {
+              e.preventDefault();
+              switchStep((step + 1) as 1 | 2 | 3 | 4);
+            } else if (e.key === 'ArrowLeft' && step > 1) {
+              e.preventDefault();
+              switchStep((step - 1) as 1 | 2 | 3 | 4);
+            }
+          }}
+          className={`card-leaf swipe-surface swipe-glide p-4 space-y-3 relative overflow-visible ${
+            ctrlAnim?.dir === 'r'
+              ? 'anim-slide-r'
+              : ctrlAnim?.dir === 'l'
+              ? 'anim-slide-l'
+              : ''
+          }`}
+        >
+          {step === 1 && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`${isPlaying ? 'wave-on' : ''} flex items-end gap-0.5 h-4 shrink-0`}
+                    aria-hidden="true"
+                  >
+                    {[8, 14, 10, 12, 6].map((h, i) => (
+                      <span
+                        key={i}
+                        className="w-1 rounded-full"
+                        style={{
+                          height: `${h}px`,
+                          backgroundColor: isPlaying
+                            ? 'var(--accent-dot)'
+                            : 'var(--border-strong)',
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold truncate">{activeQari.name}</p>
+                    <div
+                      className="flex items-center gap-1.5 text-xs tnum"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={cycleTempo}
+                        className="hover:underline cursor-pointer"
+                      >
+                        {playbackRate === 1 ? 'Normal' : `${playbackRate}×`}
+                      </button>
+                      <span>·</span>
+                      <button
+                        type="button"
+                        onClick={cycleLoop}
+                        className="hover:underline cursor-pointer"
+                      >
+                        {isPlaying
+                          ? `Memutar ${currentLoop}/${loopTarget}`
+                          : `Ulang ${loopTarget} kali`}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={cycleQari}
+                  className="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium shrink-0"
                 >
-                  <button
-                    type="button"
-                    onClick={cycleTempo}
-                    className="hover:underline cursor-pointer"
-                    title="Ketuk untuk mengubah tempo bacaan"
+                  Ganti Qari
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Fixed-size button so Putar Bacaan <-> Jeda never shifts layout */}
+                <button
+                  type="button"
+                  disabled={!currentVerse}
+                  onClick={playCurrentVerseAudio}
+                  className="btn-base btn-secondary w-[138px] h-10 px-3 shrink-0 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                >
+                  <span className="icon-morph-stack w-3.5 h-3.5 shrink-0">
+                    <span
+                      className="icon-morph-layer"
+                      data-shown={!isPlaying ? 'true' : 'false'}
+                    >
+                      <IconPlay size={13} />
+                    </span>
+                    <span
+                      className="icon-morph-layer"
+                      data-shown={isPlaying ? 'true' : 'false'}
+                    >
+                      <IconPause size={13} />
+                    </span>
+                  </span>
+                  <span>{isPlaying ? 'Jeda' : 'Putar Bacaan'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchStep(2)}
+                  className="btn-base btn-primary flex-1 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap"
+                >
+                  Lanjut Mengulang
+                </button>
+              </div>
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span style={{ color: 'var(--text-secondary)' }}>Tampilan Kata</span>
+                  <span
+                    key={tikrarFxKey}
+                    className={`relative font-semibold tnum ${
+                      tikrarFxKey > 0 ? 'anim-text-swap' : ''
+                    }`}
+                    style={{ color: 'var(--accent-fg)' }}
                   >
-                    Tempo {playbackRate === 1 ? '1.0' : playbackRate}x
-                  </button>
-                  <span>•</span>
-                  <button
-                    type="button"
-                    onClick={cycleLoop}
-                    className="hover:underline cursor-pointer"
-                    title="Ketuk untuk mengubah jumlah pengulangan"
-                  >
-                    Pengulangan {loopTarget}x
-                  </button>
+                    {tikrarFxKey > 0 && hitTikrarMilestone && (
+                      <span
+                        className="pointer-events-none absolute -inset-1.5 rounded-full anim-burst-ring"
+                        style={{ border: '1.5px solid var(--accent-dot)' }}
+                      />
+                    )}
+                    {tikrarCount} / {tikrarGoal} kali
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 text-xs">
+                  {HIDE_LEVELS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setHideLevel(opt.value);
+                        setRevealedWords({});
+                        setLastFlippedWord(-1);
+                      }}
+                      className="btn-base py-1.5 rounded-full font-medium"
+                      style={{
+                        backgroundColor:
+                          hideLevel === opt.value ? 'var(--accent-tint)' : 'var(--bg-subtle)',
+                        color:
+                          hideLevel === opt.value ? 'var(--accent-fg)' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div
+                  className="h-1.5 rounded-full overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-subtle)' }}
+                >
+                  <div
+                    className="tikrar-bar h-full rounded-full"
+                    style={{
+                      width: `${tikrarPct}%`,
+                      backgroundColor: 'var(--btn-primary-bg)',
+                    }}
+                  />
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={cycleQari}
-                className="m-btn px-2.5 py-1.5 rounded-[8px] text-xs font-medium shrink-0"
-                style={{
-                  backgroundColor: 'var(--color-bg-subtle)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                Ganti Qari
-              </button>
-            </div>
 
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                disabled={!currentVerse}
-                onClick={playCurrentVerseAudio}
-                className="m-btn m-btn-secondary py-2.5 px-4 rounded-[12px] text-xs font-semibold border tnum disabled:opacity-50"
-                style={{ borderColor: 'var(--color-border-subtle)' }}
-              >
-                {isPlaying ? `Jeda Audio (${currentLoop}/${loopTarget})` : 'Putar Talqin'}
-              </button>
-              <button
-                type="button"
-                onClick={() => switchStep(2)}
-                className="m-btn m-btn-primary flex-1 py-2.5 px-4 rounded-[12px] text-xs font-semibold text-white"
-                style={{ backgroundColor: 'var(--color-accent-solid)' }}
-              >
-                Lanjut ke Tikrar
-              </button>
-            </div>
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span style={{ color: 'var(--color-text-secondary)' }}>Penyembunyian Kata</span>
-                <span className="font-semibold tnum" style={{ color: 'var(--color-accent-text)' }}>
-                  {tikrarCount} / {tikrarGoal} Tikrar
-                </span>
+              <div className="flex items-center gap-2 relative">
+                <button
+                  type="button"
+                  onClick={handleIncrementTikrar}
+                  className="btn-base btn-primary relative flex-1 h-10 px-4 rounded-full text-xs font-semibold tnum overflow-visible"
+                >
+                  {tikrarFxKey > 0 && (
+                    <span
+                      key={tikrarFxKey}
+                      className="pointer-events-none absolute left-1/2 -top-2 px-2 py-0.5 rounded-full text-[11px] font-bold anim-float-plus"
+                      style={{
+                        backgroundColor: 'var(--accent-tint)',
+                        color: 'var(--accent-fg)',
+                      }}
+                    >
+                      +1
+                    </span>
+                  )}
+                  Catat Ulangan (+1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchStep(3)}
+                  className="btn-base btn-secondary h-10 px-4 rounded-full text-xs font-semibold"
+                >
+                  Sambung
+                </button>
               </div>
+            </>
+          )}
 
-              <SegmentedTabs
-                options={HIDE_LEVELS}
-                value={hideLevel}
-                size="sm"
-                onChange={(lvl) => {
-                  setHideLevel(lvl);
-                  setRevealedWords({});
-                }}
-              />
-
-              <div
-                className="h-1.5 rounded-full overflow-hidden"
-                style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-              >
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${Math.min(100, Math.round((tikrarCount / tikrarGoal) * 100))}%`,
-                    backgroundColor: 'var(--color-accent-solid)',
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleIncrementTikrar}
-                className="m-btn m-btn-primary flex-1 py-2.5 px-4 rounded-[12px] text-xs font-semibold text-white tnum"
-                style={{ backgroundColor: 'var(--color-accent-solid)' }}
-              >
-                Tambah Ulangan (+1)
-              </button>
-              <button
-                type="button"
-                onClick={() => switchStep(3)}
-                className="m-btn m-btn-secondary py-2.5 px-4 rounded-[12px] text-xs font-semibold border"
-                style={{ borderColor: 'var(--color-border-subtle)' }}
-              >
-                Ke Rabt
-              </button>
-            </div>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-              Lafalkan ayat {profile.activeAyahStart}–{profile.activeAyahEnd} secara bersambung 3
-              kali, lalu ikatkan ke baris awal blok berikutnya agar transisi halaman mengalir
-              lancar.
-            </p>
-            <button
-              type="button"
-              onClick={() => switchStep(4)}
-              className="m-btn m-btn-primary w-full py-2.5 rounded-[12px] text-xs font-semibold text-white"
-              style={{ backgroundColor: 'var(--color-accent-solid)' }}
-            >
-              Lanjut Uji Mandiri
-            </button>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold">Rekam & Bandingkan Bacaan</p>
-                <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-                  Cek kesesuaian makhraj dengan Qari
-                </p>
-              </div>
-              <div className={`${isRecording ? 'wave-bars' : ''} flex items-end gap-1 h-5 shrink-0`}>
-                <span
-                  className="w-1 rounded-full h-2"
-                  style={{ backgroundColor: 'var(--color-accent-solid)' }}
-                />
-                <span
-                  className="w-1 rounded-full h-3.5"
-                  style={{ backgroundColor: 'var(--color-accent-solid)' }}
-                />
-                <span
-                  className="w-1 rounded-full h-2.5"
-                  style={{ backgroundColor: 'var(--color-accent-solid)' }}
-                />
-                <span
-                  className="w-1 rounded-full h-1.5"
-                  style={{ backgroundColor: 'var(--color-accent-solid)' }}
-                />
-              </div>
-            </div>
-
-            {recordedUrl && (
-              <div
-                className="p-2.5 rounded-[12px] flex items-center justify-between gap-2"
-                style={{ backgroundColor: 'var(--color-bg-subtle)' }}
-              >
-                <audio controls src={recordedUrl} className="h-8 w-full" />
-              </div>
-            )}
-
-            {micNote && (
-              <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-                {micNote}
+          {step === 3 && (
+            <>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Baca ayat {profile.activeAyahStart}–{profile.activeAyahEnd} bersambung sampai awal
+                ayat berikutnya sebanyak 3 kali agar transisi blok mengalir lancar.
               </p>
-            )}
+              <button
+                type="button"
+                onClick={() => switchStep(4)}
+                className="btn-base btn-primary w-full h-10 rounded-full text-xs font-semibold"
+              >
+                Lanjut Cek Suara
+              </button>
+            </>
+          )}
 
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={toggleVoiceRecording}
-                className="m-btn m-btn-secondary py-2.5 px-4 rounded-[12px] text-xs font-semibold border"
-                style={{ borderColor: 'var(--color-border-subtle)' }}
-              >
-                {isRecording ? 'Hentikan' : 'Rekam Suara'}
-              </button>
-              <button
-                type="button"
-                disabled={isSaving || loading || Boolean(loadError) || verses.length === 0}
-                onClick={() =>
-                  onGraduateSabaq(
-                    currentVerse?.pageNumber || surahMeta.startPage,
-                    currentVerse?.juzNumber || surahMeta.juz
-                  )
-                }
-                className="m-btn m-btn-primary flex-1 py-2.5 px-4 rounded-[12px] text-xs font-semibold text-white disabled:opacity-60"
-                style={{ backgroundColor: 'var(--color-accent-solid)' }}
-              >
-                {isSaving ? 'Menyimpan…' : 'Lulus Sabaq'}
-              </button>
-            </div>
-          </>
-        )}
+          {step === 4 && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="relative w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: isRecording ? 'var(--rose-tint)' : 'var(--accent-tint)',
+                      color: isRecording ? 'var(--rose-fg)' : 'var(--accent-fg)',
+                    }}
+                  >
+                    {isRecording && (
+                      <span
+                        className="pointer-events-none absolute inset-0 rounded-full mic-sonar"
+                        style={{ border: '1.5px solid var(--rose-dot)' }}
+                      />
+                    )}
+                    <IconMic size={14} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold">Cek Bacaan Mandiri</p>
+                    <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+                      {isRecording
+                        ? 'Merekam bacaanmu…'
+                        : recordedUrl
+                        ? 'Rekaman siap diputar ulang'
+                        : 'Rekam suaramu lalu bandingkan'}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  className={`${isRecording ? 'wave-on' : ''} flex items-end gap-1 h-5 shrink-0`}
+                  aria-hidden="true"
+                >
+                  {[8, 14, 10, 6].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-1 rounded-full"
+                      style={{
+                        height: `${h}px`,
+                        backgroundColor: isRecording
+                          ? 'var(--rose-dot)'
+                          : 'var(--accent-dot)',
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {recordedUrl && (
+                <div
+                  className="p-2 rounded-[14px]"
+                  style={{ backgroundColor: 'var(--bg-subtle)' }}
+                >
+                  <audio controls src={recordedUrl} className="h-8 w-full" />
+                </div>
+              )}
+
+              {micNote && (
+                <p className="text-xs leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  {micNote}
+                </p>
+              )}
+
+              <div className="flex items-center gap-2">
+                {/* Fixed-size recording button so Rekam Suara <-> Hentikan never shifts layout */}
+                <button
+                  type="button"
+                  onClick={toggleVoiceRecording}
+                  className="btn-base btn-secondary w-[128px] h-10 px-3 shrink-0 rounded-full text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap"
+                >
+                  {isRecording ? 'Hentikan' : 'Rekam Suara'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSaving || loading || Boolean(loadError) || verses.length === 0}
+                  onClick={() =>
+                    onGraduateSabaq(
+                      currentVerse?.pageNumber || surahMeta.startPage,
+                      currentVerse?.juzNumber || surahMeta.juz
+                    )
+                  }
+                  className="btn-base btn-primary flex-1 h-10 px-4 rounded-full text-xs font-semibold whitespace-nowrap"
+                >
+                  {isSaving ? 'Menyimpan…' : 'Tandai Lancar'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Morphing Stage Dots */}
+        <div className="flex items-center justify-center gap-1.5" aria-label="Indikator tahap hafalan">
+          {STAGES.map((s) => (
+            <button
+              key={s.num}
+              type="button"
+              onClick={() => switchStep(s.num)}
+              aria-label={`Tahap ${s.label}`}
+              className="swipe-dot btn-base"
+              style={{
+                width: s.num === step ? '20px' : '6px',
+                backgroundColor:
+                  s.num === step ? 'var(--btn-primary-bg)' : 'var(--border-strong)',
+              }}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );

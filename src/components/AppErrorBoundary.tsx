@@ -24,20 +24,19 @@ export class AppErrorBoundary extends React.Component<
         <div
           className="min-h-screen flex items-center justify-center p-6"
           style={{
-            backgroundColor: 'var(--color-bg-canvas)',
-            color: 'var(--color-text-primary)',
+            backgroundColor: 'var(--bg-canvas)',
+            color: 'var(--text-primary)',
           }}
         >
-          <div className="w-full max-w-[380px] m-card p-6 text-center space-y-4">
-            <h1 className="text-base font-bold">Terjadi Gangguan Tampilan</h1>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+          <div className="w-full max-w-[380px] sheet-sculpt p-6 text-center space-y-4">
+            <h1 className="text-base font-bold tracking-[-0.02em]">Terjadi Gangguan Tampilan</h1>
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               Hafalanmu tetap aman tersimpan di akun cloud. Muat ulang halaman untuk melanjutkan.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="m-btn m-btn-primary w-full py-2.5 rounded-[12px] text-xs font-semibold text-white"
-              style={{ backgroundColor: 'var(--color-accent-solid)' }}
+              className="btn-base btn-primary w-full h-10 rounded-full text-xs font-semibold"
             >
               Muat Ulang Mutqin
             </button>

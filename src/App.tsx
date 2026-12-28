@@ -11,18 +11,21 @@ import {
 } from './services/hifzRepository';
 import { useHifzSession } from './hooks/useHifzSession';
 import {
-  IconCheck,
   IconFlame,
   IconFortress,
   IconHeatmap,
+  IconMoon,
   IconMushafBook,
   IconShieldCheck,
+  IconSun,
   IconTrophy,
   IconWaqafGrid,
   MutqinBrandMark,
   MutqinWordmark,
 } from './components/MutqinIcons';
 import { BentengHomeView } from './components/BentengHomeView';
+import { GlossaryModal } from './components/GlossaryModal';
+import { ModalSheet } from './components/ModalSheet';
 
 const SabaqStudio = lazy(() =>
   import('./components/SabaqStudio').then((m) => ({ default: m.SabaqStudio }))
@@ -42,11 +45,19 @@ const OnboardingSheet = lazy(() =>
 
 type TabKey = 'home' | 'sabaq' | 'quiz' | 'mushaf' | 'league';
 
+const NAV_TABS: readonly { key: TabKey; label: string; icon: React.ReactNode }[] = [
+  { key: 'home', label: 'Hari Ini', icon: <IconFortress size={18} /> },
+  { key: 'sabaq', label: 'Hafal', icon: <IconMushafBook size={18} /> },
+  { key: 'quiz', label: 'Uji', icon: <IconWaqafGrid size={18} /> },
+  { key: 'mushaf', label: 'Mushaf', icon: <IconHeatmap size={18} /> },
+  { key: 'league', label: 'Saya', icon: <IconTrophy size={18} /> },
+];
+
 function TabLoadingFallback() {
   return (
     <div
-      className="m-card p-8 text-center text-xs"
-      style={{ color: 'var(--color-text-tertiary)' }}
+      className="card-leaf p-8 text-center text-xs"
+      style={{ color: 'var(--text-muted)' }}
     >
       Memuat tampilan…
     </div>
@@ -60,7 +71,13 @@ export function App() {
     page: number;
     subtab: 'page' | 'heatmap' | 'mutasyabihat';
   }>({ page: 604, subtab: 'page' });
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingState, setOnboardingState] = useState<{ open: boolean; slide: 0 | 1 | 2 }>({
+    open: false,
+    slide: 0,
+  });
+  const [glossaryState, setGlossaryState] = useState<{ open: boolean; key?: string }>({
+    open: false,
+  });
   const [celebration, setCelebration] = useState<{ title: string; body: string } | null>(null);
 
   const {
@@ -83,6 +100,18 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-mutqin-theme', theme);
   }, [theme]);
+
+  // Theme switch with transition suppression (zero color smear, crisp Sun/Moon icon morph after paint)
+  function toggleThemeSmooth() {
+    const suppress = document.createElement('style');
+    suppress.textContent = '*, *::before, *::after { transition: none !important; }';
+    document.head.appendChild(suppress);
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    requestAnimationFrame(() => {
+      void document.body.offsetHeight;
+      suppress.remove();
+    });
+  }
 
   const today = getTodayIso();
   const activeSurahMeta =
@@ -118,43 +147,49 @@ export function App() {
     });
   }
 
+  const activeNavIdx = Math.max(
+    0,
+    NAV_TABS.findIndex((t) => t.key === activeTab)
+  );
+
   return (
     <div
       data-mutqin-theme={theme}
-      className="min-h-screen sm:py-5 sm:px-4 transition-colors duration-200"
+      className="min-h-screen sm:py-5 sm:px-4"
       style={{
-        backgroundColor: 'var(--color-bg-subtle)',
-        color: 'var(--color-text-primary)',
+        backgroundColor: 'var(--bg-subtle)',
+        color: 'var(--text-primary)',
       }}
     >
-      {/* CLEAN MINIMALIST 420px MOBILE APP SHELL matching approved prototype */}
+      {/* SCULPTURAL 420px MOBILE-FIRST APP SHELL */}
       <div
-        className="max-w-[420px] mx-auto min-h-screen sm:min-h-[780px] sm:rounded-[32px] sm:border sm:shadow-xl flex flex-col relative overflow-x-clip transition-colors duration-200"
+        className="max-w-[420px] mx-auto min-h-screen sm:min-h-[780px] sm:rounded-[34px] flex flex-col relative overflow-x-clip"
         style={{
-          backgroundColor: 'var(--color-bg-canvas)',
-          borderColor: 'var(--color-border-subtle)',
+          backgroundColor: 'var(--bg-canvas)',
+          boxShadow: 'var(--shadow-float)',
+          border: '1px solid var(--border-hairline)',
         }}
       >
-        {/* TOP HEADER */}
+        {/* CALM TOP HEADER */}
         <header
-          className="sticky top-0 z-20 px-5 pt-4 pb-3 border-b backdrop-blur-md sm:rounded-t-[32px]"
+          className="sticky top-0 z-20 px-5 pt-4 pb-3 border-b backdrop-blur-md sm:rounded-t-[34px]"
           style={{
-            backgroundColor: 'var(--color-nav-glass)',
-            borderColor: 'var(--color-border-subtle)',
+            backgroundColor: 'var(--bg-dock)',
+            borderColor: 'var(--border-hairline)',
           }}
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="flex items-center gap-2.5 cursor-pointer"
+              className="btn-base flex items-center gap-2.5"
             >
               <MutqinBrandMark size={28} />
               <MutqinWordmark className="text-lg" />
             </button>
 
-            {/* Understated Tabular Metrics matching prototype HUD */}
-            <div className="flex items-center gap-2 text-xs font-semibold tnum">
+            <div className="flex items-center gap-1.5 text-xs font-semibold tnum">
+              {/* Streak / Udzur Shield Toggle Pill */}
               <button
                 type="button"
                 onClick={() =>
@@ -164,40 +199,67 @@ export function App() {
                     })
                   )
                 }
-                title="Pelindung Streak / Mode Udzur Syar'i"
-                className="m-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+                title="Pelindung Catatan / Mode Istirahat (Udzur Syar’i)"
+                className="btn-base inline-flex items-center gap-1.5 px-2.5 h-8 rounded-full"
                 style={{
-                  backgroundColor: profile.udzurMode
-                    ? 'var(--color-sky-subtle)'
-                    : 'var(--color-amber-subtle)',
-                  color: profile.udzurMode
-                    ? 'var(--color-sky-text)'
-                    : 'var(--color-amber-text)',
+                  backgroundColor: profile.udzurMode ? 'var(--sky-tint)' : 'var(--warm-tint)',
+                  color: profile.udzurMode ? 'var(--sky-fg)' : 'var(--warm-fg)',
                 }}
               >
                 {profile.udzurMode ? <IconShieldCheck size={13} /> : <IconFlame size={13} />}
                 <span>{profile.streakDays}</span>
               </button>
 
-              <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full"
+              {/* Glossary Shortcut */}
+              <button
+                type="button"
+                onClick={() => setGlossaryState({ open: true })}
+                aria-label="Buka Kamus Istilah Tahfidz"
+                title="Kamus Istilah Tahfidz"
+                className="btn-base w-8 h-8 rounded-full flex items-center justify-center font-bold"
                 style={{
-                  backgroundColor: 'var(--color-bg-subtle)',
-                  color: 'var(--color-text-secondary)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--text-secondary)',
                 }}
               >
-                <span>{profile.xp.toLocaleString('id-ID')}</span>
-                <span>XP</span>
-              </div>
+                ?
+              </button>
+
+              {/* Theme Toggle with Dual-Layer Icon Cross-Fade */}
+              <button
+                type="button"
+                onClick={toggleThemeSmooth}
+                aria-label={theme === 'light' ? 'Aktifkan Mode Gelap' : 'Aktifkan Mode Terang'}
+                className="btn-base w-8 h-8 rounded-full flex items-center justify-center"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <span className="icon-morph-stack w-4 h-4">
+                  <span
+                    className="icon-morph-layer"
+                    data-shown={theme === 'light' ? 'true' : 'false'}
+                  >
+                    <IconMoon size={14} />
+                  </span>
+                  <span
+                    className="icon-morph-layer"
+                    data-shown={theme === 'dark' ? 'true' : 'false'}
+                  >
+                    <IconSun size={14} />
+                  </span>
+                </span>
+              </button>
 
               {!user && (
                 <button
                   type="button"
                   onClick={handleSignIn}
-                  className="m-btn px-2.5 py-1 rounded-full font-semibold"
+                  className="btn-base px-2.5 h-8 rounded-full font-semibold"
                   style={{
-                    backgroundColor: 'var(--color-accent-subtle)',
-                    color: 'var(--color-accent-text)',
+                    backgroundColor: 'var(--accent-tint)',
+                    color: 'var(--accent-fg)',
                   }}
                 >
                   Masuk
@@ -209,10 +271,10 @@ export function App() {
           {/* Embedded Preview / Blocked Popup Sign-In Fallback */}
           {!user && (showExternalAuthBanner || authBannerNote) && (
             <div
-              className="mt-2.5 px-3 py-2 rounded-[10px] flex flex-wrap items-center justify-between gap-2 text-xs"
+              className="mt-2.5 px-3 py-2 rounded-[14px] flex flex-wrap items-center justify-between gap-2 text-xs"
               style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                color: 'var(--color-text-secondary)',
+                backgroundColor: 'var(--bg-subtle)',
+                color: 'var(--text-secondary)',
               }}
             >
               <span>{authBannerNote || 'Untuk masuk dengan Google di pratinjau:'}</span>
@@ -221,7 +283,7 @@ export function App() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold underline"
-                style={{ color: 'var(--color-accent-text)' }}
+                style={{ color: 'var(--accent-fg)' }}
               >
                 Open in Browser to Sign In ↗
               </a>
@@ -232,17 +294,17 @@ export function App() {
           {syncError && (
             <div
               role="alert"
-              className="mt-2.5 px-3 py-2 rounded-[10px] flex items-center justify-between gap-2 text-xs"
+              className="mt-2.5 px-3 py-2 rounded-[14px] flex items-center justify-between gap-2 text-xs"
               style={{
-                backgroundColor: 'var(--color-coral-subtle)',
-                color: 'var(--color-coral-text)',
+                backgroundColor: 'var(--rose-tint)',
+                color: 'var(--rose-fg)',
               }}
             >
               <span>{syncError}</span>
               <button
                 type="button"
                 onClick={clearSyncError}
-                className="font-semibold px-1.5 py-0.5 rounded-[6px] shrink-0 cursor-pointer"
+                className="btn-base font-semibold px-1.5 py-0.5 rounded-full shrink-0"
                 aria-label="Tutup pesan kesalahan"
               >
                 ✕
@@ -259,7 +321,8 @@ export function App() {
               items={items}
               today={today}
               isSaving={isSaving}
-              onOpenOnboarding={() => setShowOnboarding(true)}
+              onOpenOnboarding={(slide = 0) => setOnboardingState({ open: true, slide })}
+              onOpenGlossary={(key) => setGlossaryState({ open: true, key })}
               onOpenSabaq={() => setActiveTab('sabaq')}
               onOpenQuiz={() => setActiveTab('quiz')}
               onOpenMushaf={(page, subtab) => {
@@ -273,7 +336,7 @@ export function App() {
                   await recordStudyActivity({
                     profile: authedProfile,
                     sessionType: 'tahdhir',
-                    title: `Tahdhir QS. ${surahNameLatin} : ${ayahStart}–${ayahEnd}`,
+                    title: `Tahdhir (Dengar) QS. ${surahNameLatin} : ${ayahStart}–${ayahEnd}`,
                     xpReward: 20,
                     newBadgeId: 'penjaga_tahdhir',
                     profilePatch: { tahdhirDoneDate: today },
@@ -281,8 +344,8 @@ export function App() {
                 });
                 if (ok) {
                   setCelebration({
-                    title: 'Tahdhir Malam Tuntas',
-                    body: `Memori auditori untuk QS. ${surahNameLatin} ${ayahStart}–${ayahEnd} sudah siap untuk Sabaq esok pagi (+20 XP).`,
+                    title: 'Tahdhir (Dengar) Tuntas',
+                    body: `QS. ${surahNameLatin} ${ayahStart}–${ayahEnd} sudah disimak untuk persiapan esok pagi (+20 XP).`,
                   });
                 }
               }}
@@ -342,8 +405,8 @@ export function App() {
                   );
                   if (ok) {
                     setCelebration({
-                      title: 'Sabaq Lulus Mutqin',
-                      body: `${label} resmi masuk ke antrean Sabqi harianmu (+50 XP).`,
+                      title: 'Sabaq (Hafal) Tersimpan',
+                      body: `${label} kini masuk jadwal Sabqi (Ulang) untuk 7 hari ke depan (+50 XP).`,
                     });
                   }
                 }}
@@ -356,6 +419,7 @@ export function App() {
               <WaqafQuizView
                 activeSurah={profile.activeSurah}
                 isSaving={isSaving}
+                onOpenGlossary={(key) => setGlossaryState({ open: true, key })}
                 onCompleteQuiz={async (title, xpReward, badgeId) => {
                   await withAuthenticatedProfile((authedProfile) =>
                     recordStudyActivity({
@@ -389,12 +453,12 @@ export function App() {
                   if (ok) {
                     const gradeText =
                       params.grade === 3
-                        ? 'Mutqin • Interval diperpanjang (+35 XP)'
+                        ? 'Mantap · diulang 14 hari lagi (+35 XP)'
                         : params.grade === 2
-                        ? 'Lancar • Ulang berkala (+25 XP)'
-                        : 'Ulang 1 hari lagi (+25 XP)';
+                        ? 'Lancar · diulang berkala (+25 XP)'
+                        : 'Dijadwalkan ulang besok (+25 XP)';
                     setCelebration({
-                      title: 'Evaluasi Tersimpan',
+                      title: 'Evaluasi Tercatat',
                       body: `Halaman ${params.pageNumber} (${params.surahName}): ${gradeText}.`,
                     });
                   }
@@ -404,14 +468,14 @@ export function App() {
                     recordStudyActivity({
                       profile: authedProfile,
                       sessionType: 'mutasyabihat_drill',
-                      title: `Drill Mutasyabihat: ${pairTitle}`,
+                      title: `Latih Ayat Mirip: ${pairTitle}`,
                       xpReward: 30,
                       newBadgeId: 'anti_tukar',
                     })
                   );
                   if (ok) {
                     setCelebration({
-                      title: 'Drill Mutasyabihat Tuntas',
+                      title: 'Latihan Ayat Mirip Tuntas',
                       body: `Perbedaan lanjutan ayat ${pairTitle} berhasil dikunci (+30 XP).`,
                     });
                   }
@@ -428,8 +492,9 @@ export function App() {
                 logs={logs}
                 leagueEntries={leagueEntries}
                 theme={theme}
-                onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-                onOpenCurriculum={() => setShowOnboarding(true)}
+                onToggleTheme={toggleThemeSmooth}
+                onOpenCurriculum={() => setOnboardingState({ open: true, slide: 2 })}
+                onOpenGlossary={() => setGlossaryState({ open: true })}
                 onSignIn={handleSignIn}
                 onSignOut={handleSignOut}
                 onUpdatePreferences={async (patch) => {
@@ -440,95 +505,130 @@ export function App() {
           )}
         </main>
 
-        {/* CLEAN MINIMALIST MONOLINE BOTTOM TAB BAR contained within 420px shell */}
+        {/* FLOATING PILL BOTTOM NAVIGATION DOCK WITH GLIDING EMERALD INDICATOR */}
         <nav
-          className="fixed sm:sticky bottom-0 left-0 right-0 max-w-[420px] mx-auto w-full z-20 px-3 py-2 border-t backdrop-blur-md sm:rounded-b-[32px]"
+          aria-label="Navigasi utama"
+          className="fixed sm:sticky bottom-3 left-0 right-0 max-w-[388px] mx-auto w-[calc(100%-24px)] z-20 p-1.5 rounded-full backdrop-blur-md"
           style={{
-            backgroundColor: 'var(--color-nav-glass)',
-            borderColor: 'var(--color-border-subtle)',
+            backgroundColor: 'var(--bg-dock)',
+            boxShadow: 'var(--shadow-float)',
+            border: '1px solid var(--border-hairline)',
           }}
         >
-          <div className="grid grid-cols-5 gap-1">
-            {(
-              [
-                ['home', 'Benteng', <IconFortress key="f" />],
-                ['sabaq', 'Sabaq', <IconMushafBook key="s" />],
-                ['quiz', 'Waqaf', <IconWaqafGrid key="w" />],
-                ['mushaf', 'Mushaf', <IconHeatmap key="m" />],
-                ['league', 'Progres', <IconTrophy key="l" />],
-              ] as const
-            ).map(([key, label, icon]) => {
-              const active = activeTab === key;
+          <div className="relative grid grid-cols-5">
+            <span
+              aria-hidden="true"
+              className="glide-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-full"
+              style={{
+                width: '20%',
+                backgroundColor: 'var(--accent-tint)',
+                transform: `translateX(${activeNavIdx * 100}%)`,
+              }}
+            />
+            {NAV_TABS.map((tab) => {
+              const active = activeTab === tab.key;
               return (
                 <button
-                  key={key}
+                  key={tab.key}
                   type="button"
-                  onClick={() => setActiveTab(key)}
-                  className="m-btn py-1.5 rounded-[10px] flex flex-col items-center gap-1"
+                  onClick={() => setActiveTab(tab.key)}
+                  className="btn-base relative z-10 py-1.5 rounded-full flex flex-col items-center gap-0.5"
                   style={{
-                    backgroundColor: active ? 'var(--color-accent-subtle)' : 'transparent',
-                    color: active ? 'var(--color-accent-text)' : 'var(--color-text-tertiary)',
+                    color: active ? 'var(--accent-fg)' : 'var(--text-muted)',
                   }}
                 >
-                  {icon}
-                  <span className="text-xs font-medium">{label}</span>
+                  {tab.icon}
+                  <span className={`text-[11px] leading-tight ${active ? 'font-bold' : 'font-medium'}`}>
+                    {tab.label}
+                  </span>
                 </button>
               );
             })}
           </div>
         </nav>
 
-        {/* CLEAN ONBOARDING SHEET */}
-        {showOnboarding && (
-          <Suspense fallback={null}>
-            <OnboardingSheet
-              profile={profile}
-              existingSurahNumbers={items.map((i) => i.surahNumber)}
-              isSaving={isSaving}
-              onClose={() => setShowOnboarding(false)}
-              onSave={async (params) => {
-                const ok = await withAuthenticatedProfile((authedProfile) =>
-                  saveCurriculumAndSeedPriorHifz({
-                    existingProfile: authedProfile,
-                    existingItems: items,
-                    ...params,
-                  })
-                );
-                if (ok) {
-                  setShowOnboarding(false);
-                  setCelebration({
-                    title: 'Kurikulum Disimpan',
-                    body: 'Antrean Tahdhir, Sabaq, Sabqi, dan Manzil telah diperbarui.',
-                  });
-                }
-              }}
-            />
-          </Suspense>
-        )}
+        {/* 3-STEP BEGINNER ONBOARDING & CURRICULUM MODAL */}
+        <Suspense fallback={null}>
+          <OnboardingSheet
+            open={onboardingState.open}
+            initialSlide={onboardingState.slide}
+            profile={profile}
+            existingSurahNumbers={items.map((i) => i.surahNumber)}
+            isSaving={isSaving}
+            onClose={() => setOnboardingState((s) => ({ ...s, open: false }))}
+            onSave={async (params) => {
+              const ok = await withAuthenticatedProfile((authedProfile) =>
+                saveCurriculumAndSeedPriorHifz({
+                  existingProfile: authedProfile,
+                  existingItems: items,
+                  ...params,
+                })
+              );
+              if (ok) {
+                setOnboardingState((s) => ({ ...s, open: false }));
+                setCelebration({
+                  title: 'Jadwal Hafalan Tersimpan',
+                  body: 'Urutan Tahdhir (Dengar), Sabaq (Hafal), Sabqi (Ulang), dan Manzil sudah disesuaikan.',
+                });
+              }
+            }}
+          />
+        </Suspense>
 
-        {/* CLEAN CELEBRATION DIALOG matching prototype */}
-        {celebration && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={celebration.title}
-            className="overlay-contain fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-5"
-          >
-            <div className="w-full max-w-[380px] m-card p-6 text-center space-y-4 animate-view">
-              <div
-                className="w-12 h-12 mx-auto rounded-full flex items-center justify-center"
-                style={{
-                  backgroundColor: 'var(--color-accent-subtle)',
-                  color: 'var(--color-accent-text)',
-                }}
-              >
-                <IconCheck size={24} strokeWidth={2} />
+        {/* KAMUS ISTILAH TAHFIDZ MODAL */}
+        <GlossaryModal
+          open={glossaryState.open}
+          highlightKey={glossaryState.key}
+          onClose={() => setGlossaryState({ open: false })}
+        />
+
+        {/* ANIMATED CELEBRATION TOAST MODAL (Outside-Tap & Esc Dismissible) */}
+        <ModalSheet
+          open={Boolean(celebration)}
+          onClose={() => setCelebration(null)}
+          ariaLabel={celebration?.title || 'Pencapaian'}
+          maxWidthClass="max-w-[360px]"
+        >
+          {celebration && (
+            <div className="p-6 text-center space-y-4">
+              <div className="relative w-12 h-12 mx-auto">
+                <span
+                  className="pointer-events-none absolute inset-0 rounded-full anim-burst-ring"
+                  style={{ border: '2px solid var(--accent-dot)' }}
+                />
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center"
+                  style={{
+                    backgroundColor: 'var(--accent-tint)',
+                    color: 'var(--accent-fg)',
+                  }}
+                >
+                  <svg width="24" height="24" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+                    <circle
+                      cx="23"
+                      cy="23"
+                      r="20"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      opacity="0.35"
+                      className="svg-circle-draw"
+                    />
+                    <polyline
+                      points="14 23.5 20.5 29.5 32 17"
+                      stroke="currentColor"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="svg-check-draw"
+                    />
+                  </svg>
+                </div>
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold tracking-[-0.015em]">{celebration.title}</h2>
+                <h2 className="text-base font-bold tracking-[-0.02em]">{celebration.title}</h2>
                 <p
                   className="text-xs leading-relaxed"
-                  style={{ color: 'var(--color-text-secondary)' }}
+                  style={{ color: 'var(--text-secondary)' }}
                 >
                   {celebration.body}
                 </p>
@@ -536,14 +636,13 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setCelebration(null)}
-                className="m-btn m-btn-primary w-full py-2.5 rounded-[12px] text-xs font-semibold text-white"
-                style={{ backgroundColor: 'var(--color-accent-solid)' }}
+                className="btn-base btn-primary w-full h-10 rounded-full text-xs font-semibold"
               >
                 Lanjutkan
               </button>
             </div>
-          </div>
-        )}
+          )}
+        </ModalSheet>
       </div>
     </div>
   );

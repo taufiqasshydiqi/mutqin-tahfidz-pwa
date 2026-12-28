@@ -31,73 +31,83 @@ export interface WaqafPuzzleChallenge {
 export interface WholeVerseQuizQuestion {
   promptRef: string;
   promptAr: string;
+  promptCleanAr: string;
+  promptSurah: number;
+  promptAyah: number;
   correctNextAr: string;
   correctRef: string;
-  choices: { textAr: string; refLabel: string; isCorrect: boolean }[];
+  choices: {
+    textAr: string;
+    cleanAr: string;
+    surahNumber: number;
+    ayahNumber: number;
+    refLabel: string;
+    isCorrect: boolean;
+  }[];
 }
 
 const WAQF_LABELS: Record<string, string> = {
-  '\u06D8': 'ۘ Waqaf Lazim',
-  '\u06D7': 'ۗ Al-Waqfu Aula',
-  '\u06D6': 'ۖ Al-Washlu Aula',
-  '\u06DA': 'ۚ Waqaf Jaiz',
+  '\u06D8': 'Berhenti wajib (\u00A0ۘ)',
+  '\u06D7': 'Baik berhenti (\u00A0ۗ)',
+  '\u06D6': 'Lanjut lebih baik (\u00A0ۖ)',
+  '\u06DA': 'Berhenti aman (\u00A0ۚ)',
 };
 
 // Curated verified Waqf-bounded challenges on famous long verses
 export const VERIFIED_WAQAF_PUZZLES: WaqafPuzzleChallenge[] = [
   {
     id: 'ayat_kursi_part1',
-    reference: 'QS. Al-Baqarah : 255 (Ayat Kursi — Bagian 1)',
-    subtitle: 'Susun 4 klausa pertama Ayat Kursi sesuai batas tanda Waqaf resmi Mushaf Madinah',
+    reference: 'Ayat Kursi (Al-Baqarah : 255)',
+    subtitle: 'Susun 4 penggalan pertama Ayat Kursi sesuai batas berhenti aman',
     segments: [
       {
         id: 1,
         textAr: 'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
       {
         id: 2,
         textAr: 'لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
       {
         id: 3,
         textAr: 'لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ',
         waqfSign: 'ۗ',
-        waqfName: 'ۗ Al-Waqfu Aula',
+        waqfName: 'Baik berhenti (\u00A0ۗ)',
       },
       {
         id: 4,
         textAr: 'مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
     ],
   },
   {
     id: 'ayat_kursi_part2',
-    reference: 'QS. Al-Baqarah : 255 (Ayat Kursi — Bagian 2)',
-    subtitle: 'Susun 4 klausa penutup Ayat Kursi tepat pada batas Waqaf resmi',
+    reference: 'Ayat Kursi — Bagian 2 (Al-Baqarah : 255)',
+    subtitle: 'Susun 4 penggalan penutup Ayat Kursi sesuai batas berhenti aman',
     segments: [
       {
         id: 1,
         textAr: 'يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ',
         waqfSign: 'ۖ',
-        waqfName: 'ۖ Al-Washlu Aula',
+        waqfName: 'Lanjut baik (\u00A0ۖ)',
       },
       {
         id: 2,
         textAr: 'وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
       {
         id: 3,
         textAr: 'وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ',
         waqfSign: 'ۖ',
-        waqfName: 'ۖ Al-Washlu Aula',
+        waqfName: 'Lanjut baik (\u00A0ۖ)',
       },
       {
         id: 4,
@@ -109,32 +119,32 @@ export const VERIFIED_WAQAF_PUZZLES: WaqafPuzzleChallenge[] = [
   },
   {
     id: 'al_baqarah_286',
-    reference: 'QS. Al-Baqarah : 286 (Penutup Al-Baqarah)',
-    subtitle: 'Susun doa penutup Surah Al-Baqarah sesuai tanda Waqaf resmi',
+    reference: 'Penutup Al-Baqarah (Al-Baqarah : 286)',
+    subtitle: 'Susun doa penutup Surah Al-Baqarah sesuai tanda berhenti resmi',
     segments: [
       {
         id: 1,
         textAr: 'لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
       {
         id: 2,
         textAr: 'لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ',
         waqfSign: 'ۗ',
-        waqfName: 'ۗ Al-Waqfu Aula',
+        waqfName: 'Baik berhenti (\u00A0ۗ)',
       },
       {
         id: 3,
         textAr: 'رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
       {
         id: 4,
         textAr: 'رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ',
         waqfSign: 'ۚ',
-        waqfName: 'ۚ Waqaf Jaiz',
+        waqfName: 'Berhenti aman (\u00A0ۚ)',
       },
     ],
   },
@@ -212,13 +222,13 @@ export function extractSafeWaqfSegments(
     id: idx + 1,
     textAr: c.text,
     waqfSign: c.mark,
-    waqfName: c.mark === '۝' ? `Akhir Ayat ${verse.ayahNumber}` : WAQF_LABELS[c.mark] || 'Waqaf Resmi',
+    waqfName: c.mark === '۝' ? `Akhir Ayat ${verse.ayahNumber}` : WAQF_LABELS[c.mark] || 'Batas aman',
   }));
 
   return {
     id: `dynamic_${verse.surahNumber}_${verse.ayahNumber}`,
     reference: `QS. ${surahName} : ${verse.ayahNumber}`,
-    subtitle: 'Susun klausa ayat panjang ini tepat pada batas tanda Waqaf resmi',
+    subtitle: 'Susun penggalan ayat panjang ini tepat pada batas berhenti aman',
     segments,
   };
 }
@@ -245,11 +255,17 @@ export function buildWholeVerseQuiz(
   const rawChoices = [
     {
       textAr: `${nextVerse.textUthmani} ﴿${nextVerse.ayahNumber}﴾`,
+      cleanAr: nextVerse.textUthmani,
+      surahNumber: nextVerse.surahNumber,
+      ayahNumber: nextVerse.ayahNumber,
       refLabel: `QS. ${surahName} : ${nextVerse.ayahNumber}`,
       isCorrect: true,
     },
     ...distractors.map((d) => ({
       textAr: `${d.textUthmani} ﴿${d.ayahNumber}﴾`,
+      cleanAr: d.textUthmani,
+      surahNumber: d.surahNumber,
+      ayahNumber: d.ayahNumber,
       refLabel: `QS. ${surahName} : ${d.ayahNumber}`,
       isCorrect: false,
     })),
@@ -265,6 +281,9 @@ export function buildWholeVerseQuiz(
   return {
     promptRef: `QS. ${surahName} : ${promptVerse.ayahNumber}`,
     promptAr: `${promptVerse.textUthmani} ﴿${promptVerse.ayahNumber}﴾`,
+    promptCleanAr: promptVerse.textUthmani,
+    promptSurah: promptVerse.surahNumber,
+    promptAyah: promptVerse.ayahNumber,
     correctNextAr: `${nextVerse.textUthmani} ﴿${nextVerse.ayahNumber}﴾`,
     correctRef: `QS. ${surahName} : ${nextVerse.ayahNumber}`,
     choices,

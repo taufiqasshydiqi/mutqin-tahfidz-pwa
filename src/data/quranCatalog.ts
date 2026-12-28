@@ -24,6 +24,14 @@ export interface AyahRecord {
   textUthmani: string;
   translationId: string;
   words: WordToken[];
+  endWaqaf?: string;
+}
+
+export interface GlossaryItem {
+  key: string;
+  term: string;
+  plain: string;
+  desc: string;
 }
 
 export interface MutasyabihatPair {
@@ -33,15 +41,37 @@ export interface MutasyabihatPair {
   leftRef: string;
   leftPage: number;
   leftPrefixAr: string;
+  leftPrefixCleanAr: string;
+  leftPrefixSurah: number;
+  leftPrefixAyah: number;
   leftHighlightAr: string;
+  leftHighlightCleanAr: string;
+  leftHighlightSurah: number;
+  leftHighlightAyah: number;
   rightRef: string;
   rightPage: number;
   rightPrefixAr: string;
+  rightPrefixCleanAr: string;
+  rightPrefixSurah?: number;
+  rightPrefixAyah?: number;
   rightHighlightAr: string;
+  rightHighlightCleanAr: string;
+  rightHighlightSurah: number;
+  rightHighlightAyah: number;
   pondokKey: string;
   drillQuestion: string;
   drillPromptAr: string;
-  drillOptions: { labelAr: string; isCorrect: boolean; note: string }[];
+  drillPromptCleanAr: string;
+  drillPromptSurah: number;
+  drillPromptAyah: number;
+  drillOptions: {
+    labelAr: string;
+    cleanAr: string;
+    surahNumber?: number;
+    ayahNumber?: number;
+    isCorrect: boolean;
+    note: string;
+  }[];
 }
 
 export interface QariOption {
@@ -511,31 +541,198 @@ export const OFFLINE_SEED_VERSES: Record<number, AyahRecord[]> = {
   ],
 };
 
+// Verified official Mushaf Standar Indonesia (LPMQ Kemenag RI) end-of-ayah waqaf marks
+export const KEMENAG_END_WAQAF: Record<string, string> = {
+  // QS. Al-Mu'minun (23)
+  '23:1': 'ۙ',
+  '23:9': 'ۘ',
+  // QS. Al-Haqqah (69)
+  '69:40': 'ۙ',
+  '69:41': 'ۙ',
+  // QS. An-Naba' (78:1-36)
+  '78:1': 'ۚ',
+  '78:2': 'ۙ',
+  '78:3': 'ۗ',
+  '78:4': 'ۙ',
+  '78:5': '',
+  '78:6': 'ۙ',
+  '78:7': 'ۖ',
+  '78:8': 'ۙ',
+  '78:9': 'ۙ',
+  '78:10': 'ۙ',
+  '78:11': 'ۚ',
+  '78:12': 'ۙ',
+  '78:13': 'ۖ',
+  '78:14': 'ۙ',
+  '78:15': 'ۙ',
+  '78:16': 'ۗ',
+  '78:17': 'ۙ',
+  '78:18': 'ۙ',
+  '78:19': 'ۙ',
+  '78:20': 'ۗ',
+  '78:21': 'ۙ',
+  '78:22': 'ۙ',
+  '78:23': 'ۚ',
+  '78:24': 'ۙ',
+  '78:25': 'ۙ',
+  '78:26': 'ۗ',
+  '78:27': 'ۙ',
+  '78:28': 'ۗ',
+  '78:29': 'ۙ',
+  '78:30': '',
+  '78:31': 'ۙ',
+  '78:32': 'ۙ',
+  '78:33': 'ۙ',
+  '78:34': 'ۗ',
+  '78:35': '',
+  '78:36': 'ۙ',
+  // QS. At-Takwir (81)
+  '81:19': 'ۙ',
+  '81:20': 'ۙ',
+  // QS. Al-Infitar (82)
+  '82:13': 'ۙ',
+  '82:14': '',
+  // QS. Al-Muthaffifin (83)
+  '83:22': 'ۙ',
+  '83:23': 'ۙ',
+  // QS. At-Takatsur (102)
+  '102:3': 'ۙ',
+  // QS. Al-Ma'un (107)
+  '107:1': 'ۗ',
+  '107:2': 'ۙ',
+  '107:3': 'ۗ',
+  '107:4': 'ۙ',
+  '107:5': 'ۙ',
+  '107:6': 'ۙ',
+  '107:7': '',
+  // QS. Al-Kafirun (109)
+  '109:1': 'ۙ',
+  '109:2': 'ۙ',
+  '109:3': 'ۚ',
+  '109:4': 'ۙ',
+  '109:5': 'ۗ',
+  '109:6': '',
+  // QS. Al-Ikhlash (112)
+  '112:1': 'ۚ',
+  '112:2': 'ۚ',
+  '112:3': 'ۙ',
+  '112:4': '',
+  // QS. Al-Falaq (113)
+  '113:1': 'ۙ',
+  '113:2': 'ۙ',
+  '113:3': 'ۙ',
+  '113:4': 'ۙ',
+  '113:5': '',
+  // QS. An-Nas (114)
+  '114:1': 'ۙ',
+  '114:2': 'ۙ',
+  '114:3': 'ۙ',
+  '114:4': 'ۖ',
+  '114:5': 'ۙ',
+  '114:6': '',
+};
+
+export function getEndOfAyahWaqaf(surahNumber: number, ayahNumber: number): string {
+  return KEMENAG_END_WAQAF[`${surahNumber}:${ayahNumber}`] ?? '';
+}
+
+export const GLOSSARY_ITEMS: GlossaryItem[] = [
+  {
+    key: 'tahdhir',
+    term: 'Tahdhir',
+    plain: 'Dengar',
+    desc: 'Mendengarkan bacaan porsi esok hari sebelum tidur agar menghafal jadi jauh lebih cepat.',
+  },
+  {
+    key: 'sabaq',
+    term: 'Sabaq',
+    plain: 'Hafal',
+    desc: 'Potongan ayat baru hari ini, dibagi sedikit demi sedikit sesuai waktumu.',
+  },
+  {
+    key: 'sabqi',
+    term: 'Sabqi',
+    plain: 'Ulang',
+    desc: 'Mengulang hafalan 7 hari terakhir setiap hari agar berpindah ke memori jangka panjang.',
+  },
+  {
+    key: 'rabt',
+    term: 'Rabt',
+    plain: 'Shalat & Sambung',
+    desc: 'Menyambung akhir ayat ke awal ayat berikutnya lalu membacanya saat shalat.',
+  },
+  {
+    key: 'manzil',
+    term: 'Manzil',
+    plain: 'Jaga Lama',
+    desc: 'Jadwal otomatis mengulang surah yang sudah lama hafal agar tetap terjaga.',
+  },
+  {
+    key: 'waqaf',
+    term: 'Waqaf & Ibtida’',
+    plain: 'Batas Berhenti Aman',
+    desc: 'Tanda berhenti resmi Mushaf (seperti \u00A0ۚ, \u00A0ۙ, \u00A0ۗ) di tengah maupun akhir ayat agar makna selalu utuh saat berhenti atau mengulang.',
+  },
+  {
+    key: 'mutasyabihat',
+    term: 'Mutasyabihat',
+    plain: 'Ayat Mirip',
+    desc: 'Pasangan ayat yang awal bunyinya hampir sama agar tidak tertukar saat membaca.',
+  },
+  {
+    key: 'udzur',
+    term: 'Udzur Syar’i',
+    plain: 'Mode Istirahat',
+    desc: 'Pelindung catatan harian saat sakit, safar, atau haid dengan target simakan audio ringan.',
+  },
+];
+
 export const MUTASYABIHAT_PAIRS: MutasyabihatPair[] = [
   {
     id: 'infitar_muthaffifin',
     title: 'Lanjutan Innal-Abrara Lafi Na’im',
-    category: 'Juz 30 • Paling Sering Tertukar',
+    category: 'Juz 30 · Paling Sering Tertukar',
     leftRef: 'QS. Al-Infitar : 13–14',
     leftPage: 587,
-    leftPrefixAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ ﴿١٣﴾',
-    leftHighlightAr: 'وَإِنَّ ٱلْفُجَّارَ لَفِى جَحِيمٍ ﴿١٤﴾',
+    leftPrefixAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ',
+    leftPrefixCleanAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ',
+    leftPrefixSurah: 82,
+    leftPrefixAyah: 13,
+    leftHighlightAr: 'وَإِنَّ ٱلْفُجَّارَ لَفِى جَحِيمٍ',
+    leftHighlightCleanAr: 'وَإِنَّ ٱلْفُجَّارَ لَفِى جَحِيمٍ',
+    leftHighlightSurah: 82,
+    leftHighlightAyah: 14,
     rightRef: 'QS. Al-Muthaffifin : 22–23',
     rightPage: 588,
-    rightPrefixAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ ﴿٢٢﴾',
-    rightHighlightAr: 'عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ ﴿٢٣﴾',
+    rightPrefixAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ',
+    rightPrefixCleanAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ',
+    rightPrefixSurah: 83,
+    rightPrefixAyah: 22,
+    rightHighlightAr: 'عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ',
+    rightHighlightCleanAr: 'عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ',
+    rightHighlightSurah: 83,
+    rightHighlightAyah: 23,
     pondokKey:
-      'Di Al-Muthaffifin, golongan Fujjar sudah dibahas lebih dulu di ayat 7 (Kalla inna kitabal-fujjari lafi sijjin), sehingga setelah menyebut Abrar di ayat 22 tidak diulang lagi kata Fujjar, melainkan langsung gambaran surga: ’Alal-ara’iki yanzhurun.',
+      'Di Al-Muthaffifin, golongan Fujjar sudah dibahas lebih dulu di ayat 7, sehingga setelah menyebut Abrar di ayat 22 langsung masuk gambaran kenikmatan surga: ’Alal-ara’iki yanzhurun.',
     drillQuestion: 'Saat membaca QS. Al-Muthaffifin ayat 22, apa kelanjutan ayat ke-23 yang benar?',
-    drillPromptAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ ﴿٢٢﴾ ...',
+    drillPromptAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ',
+    drillPromptCleanAr: 'إِنَّ ٱلْأَبْرَارَ لَفِى نَعِيمٍ',
+    drillPromptSurah: 83,
+    drillPromptAyah: 22,
     drillOptions: [
       {
-        labelAr: 'عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ ﴿٢٣﴾',
+        labelAr: 'عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ',
+        cleanAr: 'عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ',
+        surahNumber: 83,
+        ayahNumber: 23,
         isCorrect: true,
         note: 'Tepat! Di Al-Muthaffifin langsung masuk suasana kenikmatan di atas dipan.',
       },
       {
         labelAr: 'وَإِنَّ ٱلْفُجَّارَ لَفِى جَحِيمٍ',
+        cleanAr: 'وَإِنَّ ٱلْفُجَّارَ لَفِى جَحِيمٍ',
+        surahNumber: 82,
+        ayahNumber: 14,
         isCorrect: false,
         note: 'Itu adalah lanjutan di QS. Al-Infitar ayat 14, bukan Al-Muthaffifin.',
       },
@@ -544,27 +741,48 @@ export const MUTASYABIHAT_PAIRS: MutasyabihatPair[] = [
   {
     id: 'kafirun_cycle',
     title: 'Urutan Laa A’budu vs Walaa Antum ’Abidun',
-    category: 'Juz 30 • Pengulangan Internal',
+    category: 'Juz 30 · Pengulangan Internal',
     leftRef: 'QS. Al-Kafirun : 2–3',
     leftPage: 603,
-    leftPrefixAr: 'لَآ أَعْبُدُ مَا تَعْبُدُونَ ﴿٢﴾',
-    leftHighlightAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ﴿٣﴾',
+    leftPrefixAr: 'لَآ أَعْبُدُ مَا تَعْبُدُونَ',
+    leftPrefixCleanAr: 'لَآ أَعْبُدُ مَا تَعْبُدُونَ',
+    leftPrefixSurah: 109,
+    leftPrefixAyah: 2,
+    leftHighlightAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ',
+    leftHighlightCleanAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ',
+    leftHighlightSurah: 109,
+    leftHighlightAyah: 3,
     rightRef: 'QS. Al-Kafirun : 4–5',
     rightPage: 603,
-    rightPrefixAr: 'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ ﴿٤﴾',
-    rightHighlightAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ﴿٥﴾',
+    rightPrefixAr: 'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ',
+    rightPrefixCleanAr: 'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ',
+    rightPrefixSurah: 109,
+    rightPrefixAyah: 4,
+    rightHighlightAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ',
+    rightHighlightCleanAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ',
+    rightHighlightSurah: 109,
+    rightHighlightAyah: 5,
     pondokKey:
       'Ayat 2 memakai kata kerja (Laa a’budu ma ta’budun — waktu sekarang), sedangkan ayat 4 memakai isim fa’il & fi’il madhi (Walaa ana ’abidum-ma ’abadtum — ketetapan selamanya). Ayat 3 dan 5 identik sebagai penutup masing-masing pasangan.',
     drillQuestion: 'Apa bunyi ayat ke-4 QS. Al-Kafirun setelah ayat ke-3 selesai?',
-    drillPromptAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ﴿٣﴾ ...',
+    drillPromptAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ',
+    drillPromptCleanAr: 'وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ',
+    drillPromptSurah: 109,
+    drillPromptAyah: 3,
     drillOptions: [
       {
-        labelAr: 'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ ﴿٤﴾',
+        labelAr: 'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ',
+        cleanAr: 'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ',
+        surahNumber: 109,
+        ayahNumber: 4,
         isCorrect: true,
-        note: 'Mutqin! Masuk pasangan kedua dengan Wanaa ana ’abidum-ma ’abadtum.',
+        note: 'Mutqin! Masuk pasangan kedua dengan Walaa ana ’abidum-ma ’abadtum.',
       },
       {
         labelAr: 'لَآ أَعْبُدُ مَا تَعْبُدُونَ',
+        cleanAr: 'لَآ أَعْبُدُ مَا تَعْبُدُونَ',
+        surahNumber: 109,
+        ayahNumber: 2,
         isCorrect: false,
         note: 'Itu adalah ayat ke-2 di awal surah.',
       },
@@ -573,29 +791,50 @@ export const MUTASYABIHAT_PAIRS: MutasyabihatPair[] = [
   {
     id: 'maun_muminun_salah',
     title: 'Huruf Jar ’An Shalatihim vs ’Ala Shalawatihim',
-    category: 'Makna & Akidah • Krusial',
+    category: 'Makna & Akidah · Krusial',
     leftRef: 'QS. Al-Ma’un : 4–5',
     leftPage: 602,
-    leftPrefixAr: 'فَوَيْلٌ لِّلْمُصَلِّينَ ﴿٤﴾',
-    leftHighlightAr: 'ٱلَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ ﴿٥﴾',
-    rightRef: 'QS. Al-Mu’minun : 9',
+    leftPrefixAr: 'فَوَيْلٌ لِّلْمُصَلِّينَ',
+    leftPrefixCleanAr: 'فَوَيْلٌ لِّلْمُصَلِّينَ',
+    leftPrefixSurah: 107,
+    leftPrefixAyah: 4,
+    leftHighlightAr: 'ٱلَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ',
+    leftHighlightCleanAr: 'ٱلَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ',
+    leftHighlightSurah: 107,
+    leftHighlightAyah: 5,
+    rightRef: 'QS. Al-Mu’minun : 1 & 9',
     rightPage: 342,
-    rightPrefixAr: 'قَدْ أَفْلَحَ ٱلْمُؤْمِنُونَ ...',
-    rightHighlightAr: 'وَٱلَّذِينَ هُمْ عَلَىٰ صَلَوَٰتِهِمْ يُحَافِظُونَ ﴿٩﴾',
+    rightPrefixAr: 'قَدْ أَفْلَحَ ٱلْمُؤْمِنُونَ',
+    rightPrefixCleanAr: 'قَدْ أَفْلَحَ ٱلْمُؤْمِنُونَ',
+    rightPrefixSurah: 23,
+    rightPrefixAyah: 1,
+    rightHighlightAr: 'وَٱلَّذِينَ هُمْ عَلَىٰ صَلَوَٰتِهِمْ يُحَافِظُونَ',
+    rightHighlightCleanAr: 'وَٱلَّذِينَ هُمْ عَلَىٰ صَلَوَٰتِهِمْ يُحَافِظُونَ',
+    rightHighlightSurah: 23,
+    rightHighlightAyah: 9,
     pondokKey:
       'Di Al-Ma’un dipakai kata ’AN (berpaling/lalai DARI shalatnya — celaan), bukan FII (lupa di dalam shalat). Sedangkan orang mukmin di Al-Mu’minun memakai ’ALAA (menjaga ATAS shalat-shalatnya).',
     drillQuestion: 'Lengkapi ayat ke-5 QS. Al-Ma’un dengan huruf jar yang tepat:',
-    drillPromptAr: 'فَوَيْلٌ لِّلْمُصَلِّينَ ﴿٤﴾ ...',
+    drillPromptAr: 'فَوَيْلٌ لِّلْمُصَلِّينَ',
+    drillPromptCleanAr: 'فَوَيْلٌ لِّلْمُصَلِّينَ',
+    drillPromptSurah: 107,
+    drillPromptAyah: 4,
     drillOptions: [
       {
-        labelAr: 'ٱلَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ ﴿٥﴾',
+        labelAr: 'ٱلَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ',
+        cleanAr: 'ٱلَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ',
+        surahNumber: 107,
+        ayahNumber: 5,
         isCorrect: true,
         note: 'Tepat! Memakai huruf ’AN (lalai dari shalatnya).',
       },
       {
-        labelAr: 'ٱلَّذِينَ هُمْ فِى صَلَاتِهِمْ سَاهُونَ',
+        labelAr: 'وَٱلَّذِينَ هُمْ عَلَىٰ صَلَوَٰتِهِمْ يُحَافِظُونَ',
+        cleanAr: 'وَٱلَّذِينَ هُمْ عَلَىٰ صَلَوَٰتِهِمْ يُحَافِظُونَ',
+        surahNumber: 23,
+        ayahNumber: 9,
         isCorrect: false,
-        note: 'Keliru — pemakaian fii mengubah makna ayat.',
+        note: 'Itu adalah QS. Al-Mu’minun ayat 9 tentang orang mukmin yang menjaga shalatnya.',
       },
     ],
   },
@@ -605,24 +844,45 @@ export const MUTASYABIHAT_PAIRS: MutasyabihatPair[] = [
     category: 'Juz 29 vs Juz 30',
     leftRef: 'QS. Al-Haqqah : 40–41',
     leftPage: 568,
-    leftPrefixAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ ﴿٤٠﴾',
-    leftHighlightAr: 'وَمَا هُوَ بِقَوْلِ شَاعِرٍ ۚ قَلِيلًا مَّا تُؤْمِنُونَ ﴿٤١﴾',
+    leftPrefixAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ',
+    leftPrefixCleanAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ',
+    leftPrefixSurah: 69,
+    leftPrefixAyah: 40,
+    leftHighlightAr: 'وَمَا هُوَ بِقَوْلِ شَاعِرٍ ۚ قَلِيلًا مَّا تُؤْمِنُونَ',
+    leftHighlightCleanAr: 'وَمَا هُوَ بِقَوْلِ شَاعِرٍ ۚ قَلِيلًا مَّا تُؤْمِنُونَ',
+    leftHighlightSurah: 69,
+    leftHighlightAyah: 41,
     rightRef: 'QS. At-Takwir : 19–20',
     rightPage: 586,
-    rightPrefixAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ ﴿١٩﴾',
-    rightHighlightAr: 'ذِى قُوَّةٍ عِندَ ذِى ٱلْعَرْشِ مَكِينٍ ﴿٢٠﴾',
+    rightPrefixAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ',
+    rightPrefixCleanAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ',
+    rightPrefixSurah: 81,
+    rightPrefixAyah: 19,
+    rightHighlightAr: 'ذِى قُوَّةٍ عِندَ ذِى ٱلْعَرْشِ مَكِينٍ',
+    rightHighlightCleanAr: 'ذِى قُوَّةٍ عِندَ ذِى ٱلْعَرْشِ مَكِينٍ',
+    rightHighlightSurah: 81,
+    rightHighlightAyah: 20,
     pondokKey:
       'Di Al-Haqqah yang dimaksud Rasul Karim adalah Nabi Muhammad ﷺ (sehingga ayat berikutnya membantah tuduhan penyair/sya’ir). Di At-Takwir yang dimaksud Rasul Karim adalah Malaikat Jibril (sehingga lanjutannya: pemilik kekuatan di sisi Pemilik ’Arsy).',
     drillQuestion: 'Di QS. At-Takwir ayat 19, apa sambungan ayat ke-20 setelah Innahu laqaulu rasulin karim?',
-    drillPromptAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ ﴿١٩﴾ ...',
+    drillPromptAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ',
+    drillPromptCleanAr: 'إِنَّهُۥ لَقَوْلُ رَسُولٍ كَرِيمٍ',
+    drillPromptSurah: 81,
+    drillPromptAyah: 19,
     drillOptions: [
       {
-        labelAr: 'ذِى قُوَّةٍ عِندَ ذِى ٱلْعَرْشِ مَكِينٍ ﴿٢٠﴾',
+        labelAr: 'ذِى قُوَّةٍ عِندَ ذِى ٱلْعَرْشِ مَكِينٍ',
+        cleanAr: 'ذِى قُوَّةٍ عِندَ ذِى ٱلْعَرْشِ مَكِينٍ',
+        surahNumber: 81,
+        ayahNumber: 20,
         isCorrect: true,
         note: 'Tepat! Menyifati Malaikat Jibril ’alaihis salam di Surah At-Takwir.',
       },
       {
         labelAr: 'وَمَا هُوَ بِقَوْلِ شَاعِرٍ ۚ قَلِيلًا مَّا تُؤْمِنُونَ',
+        cleanAr: 'وَمَا هُوَ بِقَوْلِ شَاعِرٍ ۚ قَلِيلًا مَّا تُؤْمِنُونَ',
+        surahNumber: 69,
+        ayahNumber: 41,
         isCorrect: false,
         note: 'Itu adalah lanjutan di QS. Al-Haqqah ayat 41.',
       },

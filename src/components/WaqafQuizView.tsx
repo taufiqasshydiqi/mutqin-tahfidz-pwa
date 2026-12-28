@@ -8,31 +8,35 @@ import {
   type WaqafPuzzleChallenge,
   type WholeVerseQuizQuestion,
 } from '../lib/waqafPuzzle';
+import { IconCheck } from './MutqinIcons';
+import { AyahEndMark, splitTrailingWaqaf, WaqafBadge } from './QuranEndMarks';
 import { SegmentedTabs } from './SegmentedTabs';
 
 interface WaqafQuizViewProps {
   activeSurah: number;
   isSaving: boolean;
+  onOpenGlossary: (key?: string) => void;
   onCompleteQuiz: (title: string, xpReward: number, badgeId?: string) => Promise<void>;
 }
 
 const QUIZ_MODES = [
-  { value: 'waqaf', label: 'Puzzle Waqaf' },
+  { value: 'waqaf', label: 'Susun Penggalan' },
   { value: 'utuh', label: 'Sambung Ayat Utuh' },
 ] as const;
 
-function compactWaqfLabel(raw: string): string {
-  return raw
-    .replace('Waqaf ', '')
-    .replace('Al-Waqfu ', 'Waqfu ')
-    .replace('Al-Washlu ', 'Washlu ');
-}
-
-export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQuizViewProps) {
+export function WaqafQuizView({
+  activeSurah,
+  isSaving,
+  onOpenGlossary,
+  onCompleteQuiz,
+}: WaqafQuizViewProps) {
   const [mode, setMode] = useState<'waqaf' | 'utuh'>('waqaf');
+  const [modeAnim, setModeAnim] = useState<'r' | 'l' | null>(null);
   const [challengeIdx, setChallengeIdx] = useState(0);
   const [dynamicChallenges, setDynamicChallenges] = useState<WaqafPuzzleChallenge[]>([]);
   const [assembledIds, setAssembledIds] = useState<number[]>([]);
+  const [justAddedId, setJustAddedId] = useState<number>(-1);
+  const [shakeSegId, setShakeSegId] = useState<{ id: number; key: number } | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [rewardedWaqafIds, setRewardedWaqafIds] = useState<Record<string, boolean>>({});
 
@@ -43,12 +47,13 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
   const [utuhError, setUtuhError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [utuhFeedback, setUtuhFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [utuhSolved, setUtuhSolved] = useState(false);
+  const [utuhSolvedIdx, setUtuhSolvedIdx] = useState<number | null>(null);
+  const [shakeChoice, setShakeChoice] = useState<{ idx: number; key: number } | null>(null);
 
   useEffect(() => {
     let alive = true;
     setUtuhError(null);
-    setUtuhSolved(false);
+    setUtuhSolvedIdx(null);
     fetchSurahVerses(utuhSurah)
       .then((verses) => {
         if (!alive) return;
@@ -91,238 +96,287 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
     return list.sort((a, b) => ((a.id * 7 + 3) % 5) - ((b.id * 7 + 3) % 5));
   }, [currentChallenge]);
 
+  function handleModeChange(next: 'waqaf' | 'utuh') {
+    if (next === mode) return;
+    setModeAnim(next === 'utuh' ? 'r' : 'l');
+    setMode(next);
+  }
+
   async function handleTapSegment(segId: number) {
     if (isSaving || assembledIds.length >= currentChallenge.segments.length) return;
     const expectedId = assembledIds.length + 1;
     if (segId === expectedId) {
       const next = [...assembledIds, segId];
       setAssembledIds(next);
+      setJustAddedId(segId);
       if (next.length === currentChallenge.segments.length) {
         const alreadyRewarded = Boolean(rewardedWaqafIds[currentChallenge.id]);
         if (alreadyRewarded) {
           setFeedback({
             ok: true,
-            text: `Sempurna. Seluruh klausa ${currentChallenge.reference} tersusun sesuai kaidah Waqaf.`,
+            text: `Tepat sekali. Seluruh penggalan ${currentChallenge.reference} tersusun sesuai batas berhenti aman.`,
           });
           return;
         }
         setRewardedWaqafIds((prev) => ({ ...prev, [currentChallenge.id]: true }));
         setFeedback({
           ok: true,
-          text: `Sempurna. ${currentChallenge.segments.length} klausa tersusun sesuai kaidah Waqaf (+35 XP).`,
+          text: `Tepat sekali. ${currentChallenge.segments.length} penggalan tersusun sesuai batas berhenti aman (+35 XP).`,
         });
         await onCompleteQuiz(
-          `Lulus Puzzle Waqaf ${currentChallenge.reference}`,
+          `Lulus Uji Penggalan ${currentChallenge.reference}`,
           35,
           'waqaf_jaga'
         );
       } else {
         setFeedback({
           ok: true,
-          text: `Klausa ke-${segId} tepat. Pilih sambungan berikutnya.`,
+          text: `Bagian ${segId} benar. Lanjutkan ke penggalan berikutnya.`,
         });
       }
     } else {
+      setShakeSegId({ id: segId, key: Date.now() });
       setFeedback({
         ok: false,
-        text: 'Urutan belum tepat, perhatikan kesinambungan makna ayat.',
+        text: 'Belum urut — coba ingat kelanjutan makna kalimat sebelumnya.',
       });
     }
   }
 
-  async function handleAnswerUtuh(isCorrect: boolean, refLabel: string) {
-    if (utuhSolved || isSaving) return;
+  async function handleAnswerUtuh(idx: number, isCorrect: boolean, refLabel: string) {
+    if (utuhSolvedIdx !== null || isSaving) return;
     if (isCorrect) {
-      setUtuhSolved(true);
+      setUtuhSolvedIdx(idx);
       setUtuhFeedback({
         ok: true,
-        text: `Tepat. Lanjutan ayat utuh adalah ${refLabel} (+20 XP).`,
+        text: `Benar. Lanjutan ayat utuh adalah ${refLabel} (+20 XP).`,
       });
       await onCompleteQuiz(`Sambung Ayat Utuh ${refLabel}`, 20);
     } else {
+      setShakeChoice({ idx, key: Date.now() });
       setUtuhFeedback({
         ok: false,
-        text: 'Kurang tepat, waspadai jebakan akhiran ayat yang mirip.',
+        text: 'Hampir tepat — perhatikan perbedaan akhiran ayat yang mirip.',
       });
     }
   }
 
+  const puzzleComplete = assembledIds.length === currentChallenge.segments.length;
+
   return (
-    <section className="space-y-4 animate-view">
+    <section className="space-y-4 v3-enter">
+      {/* Header (Clean — without redundant subtitle) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="text-base font-bold tracking-[-0.015em]">
-              Uji Mandiri Berkaidah Waqaf
-            </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-tertiary)' }}>
-              Pemotongan mengikuti tanda Waqaf Mushaf Madinah
+            <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+              Latihan Mengingat
             </p>
+            <h1 className="text-lg font-bold tracking-[-0.02em] leading-tight">Uji Urutan Ayat</h1>
           </div>
-          <span
-            className="text-xs font-medium px-2.5 py-1 rounded-full shrink-0"
-            style={{
-              backgroundColor: 'var(--color-accent-subtle)',
-              color: 'var(--color-accent-text)',
-            }}
+          <button
+            type="button"
+            onClick={() => onOpenGlossary('waqaf')}
+            className="btn-base px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
+            style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-fg)' }}
           >
-            Syar’i Safe
-          </span>
+            Batas Aman ?
+          </button>
         </div>
 
-        {/* Concentric Mode Switcher */}
-        <SegmentedTabs options={QUIZ_MODES} value={mode} onChange={setMode} />
+        <SegmentedTabs
+          options={QUIZ_MODES}
+          value={mode}
+          onChange={handleModeChange}
+          variant="ink"
+        />
       </div>
 
+      {/* PANEL 1: SUSUN PENGGALAN (Ticket-Stub Drop Zone + Multi-Line Safe Tiles) */}
       {mode === 'waqaf' ? (
-        <div className="m-card p-5 space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold truncate">{currentChallenge.reference}</p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-tertiary)' }}>
-                Susun {currentChallenge.segments.length} klausa sesuai urutan tanda Waqaf
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setAssembledIds([]);
-                  setFeedback(null);
-                }}
-                className="m-btn px-2.5 py-1 rounded-[8px] text-xs font-medium"
-                style={{
-                  backgroundColor: 'var(--color-bg-subtle)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setChallengeIdx((c) => c + 1);
-                  setAssembledIds([]);
-                  setFeedback(null);
-                }}
-                className="m-btn px-2.5 py-1 rounded-[8px] text-xs font-semibold"
-                style={{
-                  backgroundColor: 'var(--color-accent-subtle)',
-                  color: 'var(--color-accent-text)',
-                }}
-              >
-                Lain →
-              </button>
-            </div>
-          </div>
-
-          {/* Assembled Viewport */}
+        <div
+          key="panel-waqaf"
+          className={`space-y-3.5 ${
+            modeAnim === 'l' ? 'anim-slide-l' : modeAnim === 'r' ? 'anim-slide-r' : ''
+          }`}
+        >
           <div
-            dir="rtl"
-            className="min-h-[104px] p-4 rounded-[12px] border border-dashed flex flex-col gap-2 justify-center"
-            style={{
-              backgroundColor: 'var(--color-bg-mushaf)',
-              borderColor: 'var(--color-border-strong)',
-            }}
+            className="card-ticket p-4 space-y-3 relative"
+            style={{ backgroundColor: 'var(--bg-folio)' }}
           >
-            {assembledIds.length === 0 ? (
-              <p
-                dir="ltr"
-                className="text-xs text-center font-sans"
-                style={{ color: 'var(--color-text-tertiary)' }}
-              >
-                Ketuk klausa berbatas Waqaf di bawah secara berurutan (1–
-                {currentChallenge.segments.length})
-              </p>
-            ) : (
-              assembledIds.map((id) => {
-                const seg = currentChallenge.segments.find((s) => s.id === id);
-                if (!seg) return null;
-                return (
-                  <span
-                    key={id}
-                    className="font-quran text-2xl px-2.5 py-1 rounded-[10px]"
-                    style={{
-                      backgroundColor: 'var(--color-accent-subtle)',
-                      color: 'var(--color-text-primary)',
-                    }}
-                  >
-                    {seg.textAr}
-                  </span>
-                );
-              })
-            )}
-          </div>
+            <span className="ticket-cut-left top-1/2 -translate-y-1/2" aria-hidden="true" />
+            <span className="ticket-cut-right top-1/2 -translate-y-1/2" aria-hidden="true" />
 
-          {feedback && (
+            {/* Completion Star Bloom Motion Graphic */}
+            {puzzleComplete && (
+              <div
+                className="pointer-events-none absolute -top-3 right-5 z-10"
+                aria-hidden="true"
+              >
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" className="anim-star-pop">
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="14"
+                    stroke="var(--accent-dot)"
+                    strokeWidth="1.5"
+                    className="anim-burst-ring"
+                    style={{ transformOrigin: 'center' }}
+                  />
+                  <path
+                    d="M18 4L20.5 13.5L30 16L20.5 18.5L18 28L15.5 18.5L6 16L15.5 13.5L18 4Z"
+                    fill="var(--warm-dot)"
+                  />
+                </svg>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold truncate">{currentChallenge.reference}</p>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssembledIds([]);
+                    setJustAddedId(-1);
+                    setFeedback(null);
+                  }}
+                  className="btn-base btn-ghost px-2.5 py-1 rounded-full text-xs font-medium"
+                >
+                  Ulangi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChallengeIdx((c) => c + 1);
+                    setAssembledIds([]);
+                    setJustAddedId(-1);
+                    setFeedback(null);
+                  }}
+                  className="btn-base px-2.5 py-1 rounded-full text-xs font-semibold"
+                  style={{ backgroundColor: 'var(--accent-tint)', color: 'var(--accent-fg)' }}
+                >
+                  Lain →
+                </button>
+              </div>
+            </div>
+
+            {/* Multi-line Safe Drop Zone */}
             <div
-              className="px-3 py-2.5 rounded-[10px] text-xs font-medium"
+              dir="rtl"
+              className="min-h-[96px] p-3 rounded-[18px] border border-dashed flex flex-col gap-2 justify-center"
               style={{
-                backgroundColor: feedback.ok
-                  ? 'var(--color-accent-subtle)'
-                  : 'var(--color-coral-subtle)',
-                color: feedback.ok ? 'var(--color-accent-text)' : 'var(--color-coral-text)',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-control)',
               }}
             >
-              {feedback.text}
+              {assembledIds.length === 0 ? (
+                <p
+                  dir="ltr"
+                  className="text-xs font-sans text-center"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  Ketuk potongan ayat di bawah secara berurutan (1–{currentChallenge.segments.length})
+                </p>
+              ) : (
+                assembledIds.map((id) => {
+                  const seg = currentChallenge.segments.find((s) => s.id === id);
+                  if (!seg) return null;
+                  const { body, waqaf } = splitTrailingWaqaf(seg.textAr);
+                  const sign = waqaf || (seg.waqfSign !== '۝' ? seg.waqfSign : '');
+                  const isNew = id === justAddedId;
+                  return (
+                    <div
+                      key={id}
+                      className={`w-full rounded-[16px] px-3.5 py-2.5 flex items-center justify-between gap-2.5 overflow-hidden ${
+                        isNew ? 'anim-tile-lock' : ''
+                      }`}
+                      style={{
+                        backgroundColor: 'var(--accent-tint)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <span className="font-quran text-[22px] leading-[2.05] flex-1 min-w-0 text-right break-words">
+                        {body}
+                        <WaqafBadge sign={sign} />
+                      </span>
+                      <span className="shrink-0" style={{ color: 'var(--accent-fg)' }}>
+                        <IconCheck size={15} strokeWidth={2.4} animateDraw={isNew} />
+                      </span>
+                    </div>
+                  );
+                })
+              )}
             </div>
-          )}
 
-          {/* Waqf Tiles */}
+            {/* Collapsible Feedback Banner */}
+            <div className="collapse-grid" data-open={feedback ? 'true' : 'false'}>
+              <div className="collapse-inner">
+                {feedback && (
+                  <div
+                    className="px-3.5 py-2 rounded-[14px] text-xs font-medium"
+                    style={{
+                      backgroundColor: feedback.ok ? 'var(--accent-tint)' : 'var(--warm-tint)',
+                      color: feedback.ok ? 'var(--accent-fg)' : 'var(--warm-fg)',
+                    }}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Clause Pool Tiles */}
           <div className="space-y-2">
             {shuffledSegments.map((seg) => {
               if (assembledIds.includes(seg.id)) return null;
+              const { body, waqaf } = splitTrailingWaqaf(seg.textAr);
+              const sign = waqaf || (seg.waqfSign !== '۝' ? seg.waqfSign : '');
+              const shaking = shakeSegId?.id === seg.id;
               return (
                 <button
-                  key={seg.id}
+                  key={`${seg.id}_${shaking ? shakeSegId?.key : 'ok'}`}
                   type="button"
                   disabled={isSaving}
                   onClick={() => handleTapSegment(seg.id)}
-                  className="m-btn m-btn-secondary w-full p-3.5 rounded-[12px] border flex items-center justify-between gap-3 text-right disabled:opacity-60"
-                  style={{
-                    backgroundColor: 'var(--color-bg-surface)',
-                    borderColor: 'var(--color-border-subtle)',
-                  }}
+                  className={`btn-base btn-secondary tile-clause w-full py-3 px-4 flex items-center justify-between gap-3 text-right overflow-hidden ${
+                    shaking ? 'anim-shake' : ''
+                  }`}
                 >
                   <span
-                    className="text-xs font-medium px-2 py-0.5 rounded-[6px] shrink-0"
+                    className="text-xs font-medium px-2.5 py-0.5 rounded-full shrink-0"
                     style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-secondary)',
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--text-secondary)',
                     }}
                   >
-                    {compactWaqfLabel(seg.waqfName)}
+                    {seg.waqfName}
                   </span>
-                  <span dir="rtl" className="font-quran text-2xl">
-                    {seg.textAr}
+                  <span
+                    dir="rtl"
+                    className="font-quran text-[22px] leading-[2.0] flex-1 min-w-0 text-right break-words"
+                  >
+                    {body}
+                    <WaqafBadge sign={sign} />
                   </span>
                 </button>
               );
             })}
           </div>
-
-          <p
-            className="text-xs leading-relaxed pt-2 border-t"
-            style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-tertiary)',
-            }}
-          >
-            Kaidah: Setiap keping berakhir tepat pada tanda{' '}
-            <strong className="font-quran text-sm">ۚ</strong> (Jaiz) atau{' '}
-            <strong className="font-quran text-sm">ۗ</strong> (Waqfu Aula), dan tidak pernah
-            memotong tanda <strong className="font-quran text-sm">ۙ</strong> (Laa Waqfa).
-          </p>
         </div>
       ) : (
-        <div className="m-card p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold">Sambung Antar-Ayat Utuh</p>
-              <p className="text-xs truncate" style={{ color: 'var(--color-text-tertiary)' }}>
-                Ayat pendek diuji utuh tanpa memotong tengah ayat
-              </p>
-            </div>
+        /* PANEL 2: SAMBUNG AYAT UTUH (Official Kemenag RI Waqaf + Rosettes on ALL verses) */
+        <div
+          key="panel-utuh"
+          className={`space-y-3.5 ${
+            modeAnim === 'r' ? 'anim-slide-r' : modeAnim === 'l' ? 'anim-slide-l' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+              Pilih Surah Latihan
+            </span>
             <select
               aria-label="Pilih Surah Uji Sambung Ayat"
               value={utuhSurah}
@@ -330,13 +384,13 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
                 setUtuhSurah(Number(e.target.value));
                 setUtuhQuestionIdx(0);
                 setUtuhFeedback(null);
-                setUtuhSolved(false);
+                setUtuhSolvedIdx(null);
               }}
-              className="text-xs font-medium px-2 py-1 rounded-[8px] border outline-none shrink-0 max-w-[130px]"
+              className="text-xs font-semibold px-3 py-1.5 rounded-full border outline-none max-w-[165px]"
               style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                borderColor: 'var(--color-border-subtle)',
-                color: 'var(--color-text-primary)',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-control)',
+                color: 'var(--text-primary)',
               }}
             >
               {SURAH_CATALOG.map((s) => (
@@ -348,15 +402,14 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
           </div>
 
           {utuhError ? (
-            <div className="py-6 text-center space-y-3">
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--color-coral-text)' }}>
+            <div className="card-ticket p-6 text-center space-y-3">
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--rose-fg)' }}>
                 {utuhError}
               </p>
               <button
                 type="button"
                 onClick={() => setReloadNonce((n) => n + 1)}
-                className="m-btn m-btn-secondary px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border"
-                style={{ borderColor: 'var(--color-border-subtle)' }}
+                className="btn-base btn-secondary px-4 h-9 rounded-full text-xs font-semibold"
               >
                 Coba Muat Ulang
               </button>
@@ -364,79 +417,96 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
           ) : utuhQuiz ? (
             <>
               <div
-                className="p-5 rounded-[12px] text-center border"
-                style={{
-                  backgroundColor: 'var(--color-bg-mushaf)',
-                  borderColor: 'var(--color-border-subtle)',
-                }}
+                className="card-ticket p-5 text-center space-y-1.5 relative"
+                style={{ backgroundColor: 'var(--bg-folio)' }}
               >
-                <p dir="rtl" className="font-quran text-3xl">
-                  {utuhQuiz.promptAr}
+                <span className="ticket-cut-left top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <span className="ticket-cut-right top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                  Lanjutan dari {utuhQuiz.promptRef}
                 </p>
-                <p className="text-xs tnum mt-1" style={{ color: 'var(--color-text-tertiary)' }}>
-                  {utuhQuiz.promptRef}
+                <p dir="rtl" className="font-quran text-3xl leading-[2.2]">
+                  {utuhQuiz.promptCleanAr}
+                  <AyahEndMark
+                    surahNumber={utuhQuiz.promptSurah}
+                    ayahNumber={utuhQuiz.promptAyah}
+                  />
                 </p>
               </div>
 
               <div className="space-y-2">
-                {utuhQuiz.choices.map((ch, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={isSaving || utuhSolved}
-                    onClick={() => handleAnswerUtuh(ch.isCorrect, ch.refLabel)}
-                    className="m-btn m-btn-secondary w-full p-3.5 rounded-[12px] border flex items-center justify-between gap-3 text-right disabled:opacity-60"
-                    style={{
-                      backgroundColor: 'var(--color-bg-surface)',
-                      borderColor: 'var(--color-border-subtle)',
-                    }}
-                  >
-                    <span
-                      className="text-xs font-semibold tnum px-2 py-0.5 rounded-[6px] shrink-0"
-                      style={{
-                        backgroundColor: 'var(--color-bg-subtle)',
-                        color: 'var(--color-text-secondary)',
-                      }}
+                {utuhQuiz.choices.map((ch, idx) => {
+                  const solvedHere = utuhSolvedIdx === idx;
+                  const shaking = shakeChoice?.idx === idx;
+                  return (
+                    <button
+                      key={`${idx}_${shaking ? shakeChoice?.key : 'ok'}`}
+                      type="button"
+                      disabled={isSaving || utuhSolvedIdx !== null}
+                      onClick={() => handleAnswerUtuh(idx, ch.isCorrect, ch.refLabel)}
+                      className={`btn-base btn-secondary tile-clause w-full py-3 px-4 flex items-center justify-between gap-3 text-right overflow-hidden ${
+                        shaking ? 'anim-shake' : ''
+                      }`}
                     >
-                      {String.fromCharCode(65 + idx)}
-                    </span>
-                    <span dir="rtl" className="font-quran text-2xl">
-                      {ch.textAr}
-                    </span>
-                  </button>
-                ))}
+                      <span
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        style={{
+                          backgroundColor: solvedHere
+                            ? 'var(--btn-primary-bg)'
+                            : 'var(--bg-subtle)',
+                          color: solvedHere ? 'var(--btn-primary-fg)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {solvedHere ? (
+                          <IconCheck size={13} strokeWidth={2.8} animateDraw />
+                        ) : (
+                          String.fromCharCode(65 + idx)
+                        )}
+                      </span>
+                      <span
+                        dir="rtl"
+                        className="font-quran text-[22px] leading-[2.05] flex-1 min-w-0 text-right"
+                      >
+                        {ch.cleanAr}
+                        <AyahEndMark surahNumber={ch.surahNumber} ayahNumber={ch.ayahNumber} />
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {utuhFeedback && (
-                <div
-                  className="px-3 py-2.5 rounded-[10px] text-xs font-medium flex items-center justify-between gap-2"
-                  style={{
-                    backgroundColor: utuhFeedback.ok
-                      ? 'var(--color-accent-subtle)'
-                      : 'var(--color-coral-subtle)',
-                    color: utuhFeedback.ok
-                      ? 'var(--color-accent-text)'
-                      : 'var(--color-coral-text)',
-                  }}
-                >
-                  <span>{utuhFeedback.text}</span>
-                  {utuhSolved && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUtuhQuestionIdx((q) => q + 1);
-                        setUtuhFeedback(null);
-                        setUtuhSolved(false);
+              <div className="collapse-grid" data-open={utuhFeedback ? 'true' : 'false'}>
+                <div className="collapse-inner">
+                  {utuhFeedback && (
+                    <div
+                      className="px-3.5 py-2.5 rounded-[16px] text-xs font-medium flex items-center justify-between gap-2"
+                      style={{
+                        backgroundColor: utuhFeedback.ok
+                          ? 'var(--accent-tint)'
+                          : 'var(--warm-tint)',
+                        color: utuhFeedback.ok ? 'var(--accent-fg)' : 'var(--warm-fg)',
                       }}
-                      className="font-semibold underline shrink-0 cursor-pointer"
                     >
-                      Lanjut →
-                    </button>
+                      <span>{utuhFeedback.text}</span>
+                      {utuhSolvedIdx !== null && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUtuhQuestionIdx((q) => q + 1);
+                            setUtuhFeedback(null);
+                            setUtuhSolvedIdx(null);
+                          }}
+                          className="font-bold underline shrink-0 cursor-pointer"
+                        >
+                          Soal Berikut →
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+              </div>
 
-              {!utuhSolved && (
+              {utuhSolvedIdx === null && (
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -444,11 +514,7 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
                       setUtuhQuestionIdx((q) => q + 1);
                       setUtuhFeedback(null);
                     }}
-                    className="m-btn px-3 py-1.5 rounded-[8px] text-xs font-medium"
-                    style={{
-                      backgroundColor: 'var(--color-bg-subtle)',
-                      color: 'var(--color-text-secondary)',
-                    }}
+                    className="btn-base btn-ghost px-3 py-1.5 rounded-full text-xs font-medium"
                   >
                     Lewati Soal →
                   </button>
@@ -456,9 +522,9 @@ export function WaqafQuizView({ activeSurah, isSaving, onCompleteQuiz }: WaqafQu
               )}
             </>
           ) : (
-            <p className="text-xs text-center py-6" style={{ color: 'var(--color-text-tertiary)' }}>
+            <div className="card-ticket p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
               Memuat soal sambung ayat…
-            </p>
+            </div>
           )}
         </div>
       )}

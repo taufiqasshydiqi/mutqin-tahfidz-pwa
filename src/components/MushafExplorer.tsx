@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MUTASYABIHAT_PAIRS, SURAH_CATALOG, type AyahRecord } from '../data/quranCatalog';
 import { fetchMushafPage } from '../services/quranApi';
 import type { MemorizationItemDoc } from '../lib/bentengEngine';
-import { IconEye, IconEyeOff } from './MutqinIcons';
+import { IconCheck, IconEye, IconEyeOff } from './MutqinIcons';
+import { AyahEndMark, toArabicNum } from './QuranEndMarks';
 import { SegmentedTabs } from './SegmentedTabs';
 
 interface MushafExplorerProps {
@@ -24,16 +25,12 @@ interface MushafExplorerProps {
 }
 
 const MUSHAF_TABS = [
-  { value: 'page', label: 'Mushaf 604' },
-  { value: 'heatmap', label: 'Heatmap' },
-  { value: 'mutasyabihat', label: 'Mutasyabihat' },
+  { value: 'page', label: 'Halaman' },
+  { value: 'heatmap', label: 'Peta 604' },
+  { value: 'mutasyabihat', label: 'Ayat Mirip' },
 ] as const;
 
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-
-function toArabicNumerals(n: number): string {
-  return String(Math.trunc(n)).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] || d);
-}
+const SUBTAB_ORDER = ['page', 'heatmap', 'mutasyabihat'] as const;
 
 const JUZ_ARABIC_NAMES: Record<number, string> = {
   1: 'الجزء الأول',
@@ -43,7 +40,7 @@ const JUZ_ARABIC_NAMES: Record<number, string> = {
 
 function formatArabicJuz(juzNumber?: number): string {
   if (!juzNumber) return 'الجزء الثلاثون';
-  return JUZ_ARABIC_NAMES[juzNumber] || `الجزء ${toArabicNumerals(juzNumber)}`;
+  return JUZ_ARABIC_NAMES[juzNumber] || `الجزء ${toArabicNum(juzNumber)}`;
 }
 
 export function MushafExplorer({
@@ -55,9 +52,12 @@ export function MushafExplorer({
   onCompleteMutasyabihatDrill,
 }: MushafExplorerProps) {
   const [subtab, setSubtab] = useState<'page' | 'heatmap' | 'mutasyabihat'>(initialSubtab);
+  const [subAnim, setSubAnim] = useState<'r' | 'l' | null>(null);
   const [pageNumber, setPageNumber] = useState<number>(initialPage);
   const [pageInput, setPageInput] = useState<string>(String(initialPage));
   const [showPageJump, setShowPageJump] = useState(false);
+  const pageJumpRef = useRef<HTMLDivElement | null>(null);
+
   const [pageData, setPageData] = useState<{
     surahName: string;
     surahArabic: string;
@@ -69,7 +69,9 @@ export function MushafExplorer({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [selectedSurahOnPage, setSelectedSurahOnPage] = useState<number | null>(null);
   const [blindMode, setBlindMode] = useState(false);
+  const [blindStaggerKey, setBlindStaggerKey] = useState(0);
   const [revealedVerses, setRevealedVerses] = useState<Record<string, boolean>>({});
+  const [lastTappedKey, setLastTappedKey] = useState<string | null>(null);
   const [flaggedAyat, setFlaggedAyat] = useState<number[]>([]);
   const [inspectedPage, setInspectedPage] = useState<number>(604);
 
@@ -90,6 +92,25 @@ export function MushafExplorer({
     setPageInput(String(initialPage));
   }, [initialPage]);
 
+  // Dismiss page jump popover on outside tap or Escape
+  useEffect(() => {
+    if (!showPageJump) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (pageJumpRef.current && !pageJumpRef.current.contains(e.target as Node)) {
+        setShowPageJump(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowPageJump(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showPageJump]);
+
   useEffect(() => {
     let alive = true;
     setLoadingPage(true);
@@ -99,6 +120,7 @@ export function MushafExplorer({
         if (!alive) return;
         setPageData(res);
         setRevealedVerses({});
+        setLastTappedKey(null);
         const firstSurah = res.verses[0]?.surahNumber ?? null;
         setSelectedSurahOnPage(firstSurah);
         setLoadingPage(false);
@@ -152,6 +174,14 @@ export function MushafExplorer({
     setFlaggedAyat(existingPageItem?.flaggedAyat || []);
   }, [existingPageItem, pageNumber, targetSurahNumber]);
 
+  function handleSubtabChange(next: 'page' | 'heatmap' | 'mutasyabihat') {
+    if (next === subtab) return;
+    const prevIdx = SUBTAB_ORDER.indexOf(subtab);
+    const nextIdx = SUBTAB_ORDER.indexOf(next);
+    setSubAnim(nextIdx > prevIdx ? 'r' : 'l');
+    setSubtab(next);
+  }
+
   function jumpToPage(nextPage: number) {
     const clamped = Math.max(1, Math.min(604, nextPage));
     setPageNumber(clamped);
@@ -160,6 +190,7 @@ export function MushafExplorer({
 
   function handleVerseClick(v: AyahRecord) {
     const key = `${v.surahNumber}_${v.ayahNumber}`;
+    setLastTappedKey(key);
     if (blindMode) {
       setRevealedVerses((prev) => ({ ...prev, [key]: !prev[key] }));
       return;
@@ -220,142 +251,157 @@ export function MushafExplorer({
   const gradingDisabled = isSaving || loadingPage || Boolean(pageError) || !pageData;
 
   return (
-    <section className="space-y-4 animate-view">
-      {/* Concentric 3-Tab Switcher */}
-      <SegmentedTabs options={MUSHAF_TABS} value={subtab} onChange={setSubtab} />
+    <section className="space-y-4 v3-enter">
+      <SegmentedTabs
+        options={MUSHAF_TABS}
+        value={subtab}
+        onChange={handleSubtabChange}
+        variant="ink"
+      />
 
-      {/* SUBVIEW 1: MUSHAF 604 PAGE MURAJA'AH */}
+      {/* SUBVIEW 1: MUSHAF CROWN FOLIO */}
       {subtab === 'page' && (
-        <div className="space-y-4">
-          {/* Calm 2-part header matching prototype */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setShowPageJump((v) => !v)}
-                  className="text-sm font-semibold tnum cursor-pointer text-left"
-                  title="Ketuk untuk lompat halaman 1–604"
-                >
-                  Halaman {pageNumber} • Juz {pageData?.juzNumber ?? 30}
-                </button>
-                <button
-                  type="button"
-                  disabled={pageNumber <= 1}
-                  onClick={() => jumpToPage(pageNumber - 1)}
-                  className="px-1.5 py-0.5 rounded-[6px] text-xs font-semibold disabled:opacity-35 cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    color: 'var(--color-text-secondary)',
-                  }}
-                  aria-label="Halaman sebelumnya"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  disabled={pageNumber >= 604}
-                  onClick={() => jumpToPage(pageNumber + 1)}
-                  className="px-1.5 py-0.5 rounded-[6px] text-xs font-semibold disabled:opacity-35 cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    color: 'var(--color-text-secondary)',
-                  }}
-                  aria-label="Halaman berikutnya"
-                >
-                  ›
-                </button>
+        <div
+          key="mushaf-page"
+          className={`space-y-4 ${
+            subAnim === 'r' ? 'anim-slide-r' : subAnim === 'l' ? 'anim-slide-l' : ''
+          }`}
+        >
+          <div className="space-y-2" ref={pageJumpRef}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowPageJump((v) => !v)}
+                    className="text-sm font-bold tnum cursor-pointer text-left tracking-[-0.015em]"
+                    title="Ketuk untuk lompat halaman 1–604"
+                  >
+                    Halaman {pageNumber} · Juz {pageData?.juzNumber ?? 30}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pageNumber <= 1}
+                    onClick={() => jumpToPage(pageNumber - 1)}
+                    className="btn-base w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                    aria-label="Halaman sebelumnya"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pageNumber >= 604}
+                    onClick={() => jumpToPage(pageNumber + 1)}
+                    className="btn-base w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                    aria-label="Halaman berikutnya"
+                  >
+                    ›
+                  </button>
+                </div>
+                <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Ketuk ayat untuk membuka atau menandai titik rawan
+                </p>
               </div>
-              <p className="text-xs truncate" style={{ color: 'var(--color-text-tertiary)' }}>
-                Ketuk ayat untuk membuka atau menandai titik rawan
-              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBlindMode((b) => !b);
+                  setBlindStaggerKey((k) => k + 1);
+                  setRevealedVerses({});
+                  setLastTappedKey(null);
+                }}
+                className="btn-base btn-secondary px-3 h-9 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                style={{
+                  backgroundColor: blindMode ? 'var(--accent-tint)' : 'var(--bg-surface)',
+                  borderColor: blindMode ? 'transparent' : 'var(--border-control)',
+                  color: blindMode ? 'var(--accent-fg)' : 'var(--text-primary)',
+                }}
+              >
+                <span className="icon-morph-stack w-3.5 h-3.5 shrink-0">
+                  <span className="icon-morph-layer" data-shown={!blindMode ? 'true' : 'false'}>
+                    <IconEyeOff size={14} />
+                  </span>
+                  <span className="icon-morph-layer" data-shown={blindMode ? 'true' : 'false'}>
+                    <IconEye size={14} />
+                  </span>
+                </span>
+                <span>{blindMode ? 'Buka Semua' : 'Tutup Ayat'}</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setBlindMode((b) => !b);
-                setRevealedVerses({});
-              }}
-              className="m-btn m-btn-secondary px-3 py-1.5 rounded-[10px] text-xs font-semibold border flex items-center gap-1.5 shrink-0"
-              style={{
-                backgroundColor: blindMode
-                  ? 'var(--color-accent-subtle)'
-                  : 'var(--color-bg-surface)',
-                borderColor: blindMode ? 'transparent' : 'var(--color-border-subtle)',
-                color: blindMode ? 'var(--color-accent-text)' : 'var(--color-text-primary)',
-              }}
-            >
-              {blindMode ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-              <span>{blindMode ? 'Buka Semua' : 'Tutup Ayat'}</span>
-            </button>
+            {/* Collapsible Page Jump Bar */}
+            <div className="collapse-grid" data-open={showPageJump ? 'true' : 'false'}>
+              <div className="collapse-inner">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const parsed = parseInt(pageInput, 10);
+                    if (!Number.isNaN(parsed)) {
+                      jumpToPage(parsed);
+                      setShowPageJump(false);
+                    }
+                  }}
+                  className="p-2.5 rounded-[16px] border flex items-center justify-between gap-2 text-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-control)',
+                  }}
+                >
+                  <span style={{ color: 'var(--text-secondary)' }}>Lompat Halaman (1–604):</span>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={1}
+                      max={604}
+                      value={pageInput}
+                      onChange={(e) => setPageInput(e.target.value)}
+                      className="w-16 text-xs font-semibold tnum text-center px-2 py-1 rounded-full border outline-none"
+                      style={{
+                        backgroundColor: 'var(--bg-subtle)',
+                        borderColor: 'var(--border-hairline)',
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="btn-base btn-primary px-3 py-1 rounded-full text-xs font-semibold"
+                    >
+                      Buka
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
 
-          {/* Optional page jump input revealed only on tap */}
-          {showPageJump && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const parsed = parseInt(pageInput, 10);
-                if (!Number.isNaN(parsed)) {
-                  jumpToPage(parsed);
-                  setShowPageJump(false);
-                }
-              }}
-              className="p-2.5 rounded-[12px] border flex items-center justify-between gap-2 text-xs"
-              style={{
-                backgroundColor: 'var(--color-bg-surface)',
-                borderColor: 'var(--color-border-subtle)',
-              }}
-            >
-              <span style={{ color: 'var(--color-text-secondary)' }}>Lompat ke Halaman (1–604):</span>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={1}
-                  max={604}
-                  value={pageInput}
-                  onChange={(e) => setPageInput(e.target.value)}
-                  className="w-16 text-xs font-semibold tnum text-center px-2 py-1 rounded-[8px] border outline-none"
-                  style={{
-                    backgroundColor: 'var(--color-bg-subtle)',
-                    borderColor: 'var(--color-border-subtle)',
-                    color: 'var(--color-text-primary)',
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="m-btn px-2.5 py-1 rounded-[8px] font-semibold text-white"
-                  style={{ backgroundColor: 'var(--color-accent-solid)' }}
-                >
-                  Buka
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* MUSHAF MADINAH CARD matching prototype Arabic running header */}
-          <div
-            className="m-card p-5 space-y-3"
-            style={{ backgroundColor: 'var(--color-bg-mushaf)' }}
-          >
+          {/* ARCHED MUSHAF CROWN FOLIO */}
+          <div className="card-mushaf-crown p-5 space-y-3">
             <div
               className="flex items-center justify-between text-xs pb-2.5 border-b"
               style={{
-                borderColor: 'var(--color-border-subtle)',
-                color: 'var(--color-text-tertiary)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--text-muted)',
               }}
             >
               <span>{formatArabicJuz(pageData?.juzNumber)}</span>
-              <span className="font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+              <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
                 {pageError ? 'Offline' : pageData?.surahArabic || pageData?.surahName || 'Memuat…'}
               </span>
-              <span className="tnum">{toArabicNumerals(pageNumber)}</span>
+              <span className="tnum">{toArabicNum(pageNumber)}</span>
             </div>
 
             {!loadingPage && !pageError && surahsOnPage.length > 1 && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span style={{ color: 'var(--color-text-tertiary)' }}>Fokus evaluasi:</span>
+                <span style={{ color: 'var(--text-muted)' }}>Fokus evaluasi:</span>
                 {surahsOnPage.map((s) => {
                   const active = s.number === targetSurahNumber;
                   return (
@@ -363,14 +409,10 @@ export function MushafExplorer({
                       key={s.number}
                       type="button"
                       onClick={() => setSelectedSurahOnPage(s.number)}
-                      className="m-btn px-2.5 py-0.5 rounded-[8px] font-medium"
+                      className="btn-base px-2.5 py-0.5 rounded-full font-semibold"
                       style={{
-                        backgroundColor: active
-                          ? 'var(--color-accent-subtle)'
-                          : 'var(--color-bg-surface)',
-                        color: active
-                          ? 'var(--color-accent-text)'
-                          : 'var(--color-text-secondary)',
+                        backgroundColor: active ? 'var(--accent-tint)' : 'var(--bg-surface)',
+                        color: active ? 'var(--accent-fg)' : 'var(--text-secondary)',
                       }}
                     >
                       {s.nameLatin}
@@ -381,23 +423,19 @@ export function MushafExplorer({
             )}
 
             {loadingPage ? (
-              <div
-                className="py-10 text-center text-xs"
-                style={{ color: 'var(--color-text-tertiary)' }}
-              >
-                Memuat Halaman {pageNumber} Mushaf Madinah…
+              <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                Memuat Halaman {pageNumber} Mushaf…
               </div>
             ) : pageError || !pageData ? (
               <div className="py-8 text-center space-y-3">
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--color-coral-text)' }}>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--rose-fg)' }}>
                   {pageError || `Halaman ${pageNumber} belum tersedia.`}
                 </p>
                 <div className="flex items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => setReloadNonce((n) => n + 1)}
-                    className="m-btn m-btn-secondary px-3.5 py-1.5 rounded-[10px] text-xs font-semibold border"
-                    style={{ borderColor: 'var(--color-border-subtle)' }}
+                    className="btn-base btn-secondary px-4 h-9 rounded-full text-xs font-semibold"
                   >
                     Coba Muat Ulang
                   </button>
@@ -405,10 +443,10 @@ export function MushafExplorer({
                     <button
                       type="button"
                       onClick={() => jumpToPage(604)}
-                      className="m-btn px-3.5 py-1.5 rounded-[10px] text-xs font-semibold"
+                      className="btn-base px-4 h-9 rounded-full text-xs font-semibold"
                       style={{
-                        backgroundColor: 'var(--color-accent-subtle)',
-                        color: 'var(--color-accent-text)',
+                        backgroundColor: 'var(--accent-tint)',
+                        color: 'var(--accent-fg)',
                       }}
                     >
                       Buka Hal. 604 (Offline)
@@ -418,105 +456,125 @@ export function MushafExplorer({
               </div>
             ) : (
               <div dir="rtl" className="space-y-1.5">
-                {pageData.verses.map((v) => {
+                {pageData.verses.map((v, rowIdx) => {
                   const key = `${v.surahNumber}_${v.ayahNumber}`;
                   const hidden = blindMode && !revealedVerses[key];
                   const isTargetSurah = v.surahNumber === targetSurahNumber;
                   const isFlagged = isTargetSurah && flaggedAyat.includes(v.ayahNumber);
-                  const surahAr =
-                    surahsOnPage.find((s) => s.number === v.surahNumber)?.nameArabic ||
-                    `Ayat ${v.ayahNumber}`;
-
-                  if (hidden) {
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => handleVerseClick(v)}
-                        className="m-btn w-full py-2.5 px-3.5 rounded-[10px] border border-dashed flex items-center justify-between text-xs font-sans font-medium"
-                        style={{
-                          backgroundColor: 'var(--color-bg-surface)',
-                          borderColor: 'var(--color-border-strong)',
-                          color: 'var(--color-text-secondary)',
-                        }}
-                      >
-                        <span>Ketuk untuk intip ayat</span>
-                        <span>
-                          {surahAr} • {toArabicNumerals(v.ayahNumber)}
-                        </span>
-                      </button>
-                    );
-                  }
+                  const surahInfo = surahsOnPage.find((s) => s.number === v.surahNumber);
+                  const surahAr = surahInfo?.nameArabic || `Ayat ${v.ayahNumber}`;
+                  const prevVerse = rowIdx > 0 ? pageData.verses[rowIdx - 1] : null;
+                  const showSurahDivider =
+                    prevVerse && prevVerse.surahNumber !== v.surahNumber;
+                  const rowAnim =
+                    blindStaggerKey > 0 && lastTappedKey === null
+                      ? 'anim-curtain'
+                      : key === lastTappedKey
+                      ? 'anim-word-reveal'
+                      : '';
 
                   return (
-                    <div
-                      key={key}
-                      onClick={() => handleVerseClick(v)}
-                      className="cursor-pointer px-3 py-2 rounded-[10px] flex items-center justify-between gap-2 transition"
-                      style={{
-                        backgroundColor: isFlagged ? 'var(--color-coral-subtle)' : 'transparent',
-                        opacity: isTargetSurah ? 1 : 0.72,
-                      }}
-                    >
-                      <span className="font-quran text-2xl">
-                        {v.textUthmani}{' '}
-                        <span
-                          className="text-base tnum"
-                          style={{ color: 'var(--color-text-tertiary)' }}
+                    <React.Fragment key={`${key}_${blindStaggerKey}`}>
+                      {showSurahDivider && (
+                        <div
+                          className="pt-2.5 pb-1 flex items-center gap-2 text-xs"
+                          style={{ color: 'var(--text-muted)' }}
                         >
-                          ﴿{toArabicNumerals(v.ayahNumber)}﴾
-                        </span>
-                      </span>
-                      <span
-                        className="text-xs font-sans font-medium px-2 py-0.5 rounded-[6px] shrink-0"
-                        style={{
-                          color: isFlagged
-                            ? 'var(--color-coral-text)'
-                            : 'var(--color-text-tertiary)',
-                        }}
-                      >
-                        {!isTargetSurah ? 'Pilih' : isFlagged ? 'Rawan' : 'Tandai'}
-                      </span>
-                    </div>
+                          <span
+                            className="flex-1 border-t"
+                            style={{ borderColor: 'var(--border-hairline)' }}
+                          />
+                          <span className="font-salam text-sm px-2">سُورَةُ {surahAr}</span>
+                          <span
+                            className="flex-1 border-t"
+                            style={{ borderColor: 'var(--border-hairline)' }}
+                          />
+                        </div>
+                      )}
+
+                      {hidden ? (
+                        <button
+                          type="button"
+                          onClick={() => handleVerseClick(v)}
+                          className={`btn-base ${rowAnim} w-full py-2 px-3.5 rounded-full border border-dashed flex items-center justify-between gap-2 text-xs font-sans font-medium`}
+                          style={{
+                            backgroundColor: 'var(--bg-surface)',
+                            borderColor: 'var(--border-control)',
+                            color: 'var(--text-secondary)',
+                            animationDelay:
+                              rowAnim === 'anim-curtain' ? `${rowIdx * 28}ms` : undefined,
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              dir="rtl"
+                              className="font-quran text-lg leading-none inline-block whitespace-nowrap"
+                            >
+                              <AyahEndMark surahNumber={v.surahNumber} ayahNumber={v.ayahNumber} />
+                            </span>
+                            <span>{surahAr}</span>
+                          </span>
+                          <span>Ketuk untuk intip</span>
+                        </button>
+                      ) : (
+                        <div
+                          onClick={() => handleVerseClick(v)}
+                          className={`cursor-pointer ${rowAnim} px-3 py-1.5 rounded-[14px] flex items-center justify-between gap-2`}
+                          style={{
+                            backgroundColor: isFlagged ? 'var(--rose-tint)' : 'transparent',
+                            opacity: isTargetSurah ? 1 : 0.72,
+                            transitionProperty: 'background-color, opacity',
+                            transitionDuration: '180ms',
+                            transitionTimingFunction: 'ease-out',
+                            animationDelay:
+                              rowAnim === 'anim-curtain' ? `${rowIdx * 28}ms` : undefined,
+                          }}
+                        >
+                          <span className="font-quran text-2xl leading-[2.05] flex-1 min-w-0 text-right">
+                            {v.textUthmani}
+                            <AyahEndMark surahNumber={v.surahNumber} ayahNumber={v.ayahNumber} />
+                          </span>
+                          <span
+                            className="text-xs font-sans font-medium shrink-0"
+                            style={{
+                              color: isFlagged ? 'var(--rose-fg)' : 'var(--text-muted)',
+                            }}
+                          >
+                            {!isTargetSurah ? 'Pilih' : isFlagged ? 'Perlu latih' : 'Tandai'}
+                          </span>
+                        </div>
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </div>
             )}
           </div>
 
-          {/* Clean SRS Evaluation: Neutral peers + 1 Primary Solid Emerald */}
-          <div className="m-card p-4 space-y-2.5">
-            <p
-              className="text-xs font-medium text-center"
-              style={{ color: 'var(--color-text-tertiary)' }}
-            >
-              Hasil Evaluasi Muraja’ah Halaman {pageNumber}
+          {/* SRS Evaluation Bar */}
+          <div className="card-leaf p-4 space-y-2.5">
+            <p className="text-xs font-medium text-center" style={{ color: 'var(--text-muted)' }}>
+              Bagaimana kelancaran Halaman {pageNumber}
               {surahsOnPage.length > 1 && targetSurahNumber !== null
-                ? ` • ${surahsOnPage.find((s) => s.number === targetSurahNumber)?.nameLatin || ''}`
+                ? ` · ${surahsOnPage.find((s) => s.number === targetSurahNumber)?.nameLatin || ''}`
                 : ''}
+              ?
             </p>
             <div className="grid grid-cols-3 gap-2 text-xs font-semibold tnum">
               <button
                 type="button"
                 disabled={gradingDisabled}
                 onClick={() => submitPageGrade(1)}
-                className="m-btn m-btn-secondary py-2.5 rounded-[12px] border disabled:opacity-45"
-                style={{
-                  borderColor: 'var(--color-border-subtle)',
-                  color: 'var(--color-coral-text)',
-                }}
+                className="btn-base btn-secondary h-10 rounded-full"
+                style={{ color: 'var(--rose-fg)' }}
               >
-                Terbata (1h)
+                Ulang (1h)
               </button>
               <button
                 type="button"
                 disabled={gradingDisabled}
                 onClick={() => submitPageGrade(2)}
-                className="m-btn m-btn-secondary py-2.5 rounded-[12px] border disabled:opacity-45"
-                style={{
-                  borderColor: 'var(--color-border-subtle)',
-                  color: 'var(--color-text-primary)',
-                }}
+                className="btn-base btn-secondary h-10 rounded-full"
               >
                 Lancar (4h)
               </button>
@@ -524,10 +582,9 @@ export function MushafExplorer({
                 type="button"
                 disabled={gradingDisabled}
                 onClick={() => submitPageGrade(3)}
-                className="m-btn m-btn-primary py-2.5 rounded-[12px] text-white disabled:opacity-45"
-                style={{ backgroundColor: 'var(--color-accent-solid)' }}
+                className="btn-base btn-primary h-10 rounded-full"
               >
-                Mutqin (14h)
+                Mantap (14h)
               </button>
             </div>
           </div>
@@ -536,47 +593,52 @@ export function MushafExplorer({
 
       {/* SUBVIEW 2: HEATMAP 604 */}
       {subtab === 'heatmap' && (
-        <div className="m-card p-5 space-y-4">
+        <div
+          key="mushaf-heat"
+          className={`card-leaf p-5 space-y-4 ${
+            subAnim === 'r' ? 'anim-slide-r' : subAnim === 'l' ? 'anim-slide-l' : ''
+          }`}
+        >
           <div>
-            <h2 className="text-sm font-semibold">Peta Kemutqinan Juz 30</h2>
-            <p className="text-xs tnum mt-0.5" style={{ color: 'var(--color-text-tertiary)' }}>
-              Halaman 582–604 Mushaf Madinah
+            <h2 className="text-sm font-bold tracking-[-0.015em]">Peta Kemantapan Juz 30</h2>
+            <p className="text-xs tnum mt-0.5" style={{ color: 'var(--text-muted)' }}>
+              Halaman 582–604 · Ketuk nomor halaman untuk detail
             </p>
           </div>
 
           <div className="grid grid-cols-6 gap-2 tnum">
             {Array.from({ length: 23 }, (_, idx) => 582 + idx).map((p) => {
               const recs = pageItemsMap.get(p);
-              let bg = 'var(--color-bg-subtle)';
-              let col = 'var(--color-text-tertiary)';
+              let bg = 'var(--bg-subtle)';
+              let col = 'var(--text-muted)';
               if (recs && recs.length > 0) {
                 const hasRawan = recs.some(
                   (r) => r.fluencyScore === 1 || r.flaggedAyat.length > 0
                 );
                 const hasSabqi = recs.some((r) => r.fortressStage === 'sabqi');
                 if (hasRawan) {
-                  bg = 'var(--color-coral-subtle)';
-                  col = 'var(--color-coral-text)';
+                  bg = 'var(--rose-tint)';
+                  col = 'var(--rose-fg)';
                 } else if (hasSabqi) {
-                  bg = 'var(--color-amber-subtle)';
-                  col = 'var(--color-amber-text)';
+                  bg = 'var(--warm-tint)';
+                  col = 'var(--warm-fg)';
                 } else {
-                  bg = 'var(--color-accent-subtle)';
-                  col = 'var(--color-accent-text)';
+                  bg = 'var(--accent-tint)';
+                  col = 'var(--accent-fg)';
                 }
               }
-
+              const sel = inspectedPage === p;
               return (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setInspectedPage(p)}
-                  className="m-btn py-2 rounded-[8px] text-xs font-semibold"
+                  className="btn-base py-2 rounded-full text-xs font-semibold"
                   style={{
                     backgroundColor: bg,
                     color: col,
-                    outline:
-                      inspectedPage === p ? '2px solid var(--color-accent-solid)' : 'none',
+                    boxShadow: sel ? '0 0 0 2px currentColor' : 'none',
+                    transform: sel ? 'scale(1.06)' : 'scale(1)',
                   }}
                 >
                   {p}
@@ -585,35 +647,34 @@ export function MushafExplorer({
             })}
           </div>
 
-          {/* Non-Juz 30 tracked pages if any */}
           {items.some((i) => i.pageNumber < 582) && (
-            <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: 'var(--color-border-subtle)' }}>
-              <p className="text-xs font-medium" style={{ color: 'var(--color-text-tertiary)' }}>
+            <div
+              className="space-y-1.5 pt-2 border-t"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                 Halaman Juz Lainnya:
               </p>
               <div className="flex flex-wrap gap-1.5 tnum">
                 {items
                   .filter((i) => i.pageNumber < 582)
-                  .map((i) => (
-                    <button
-                      key={i.id}
-                      type="button"
-                      onClick={() => setInspectedPage(i.pageNumber)}
-                      className="m-btn px-2.5 py-1 rounded-[8px] text-xs font-semibold"
-                      style={{
-                        backgroundColor:
-                          i.fluencyScore === 1 || i.flaggedAyat.length > 0
-                            ? 'var(--color-coral-subtle)'
-                            : 'var(--color-accent-subtle)',
-                        color:
-                          i.fluencyScore === 1 || i.flaggedAyat.length > 0
-                            ? 'var(--color-coral-text)'
-                            : 'var(--color-accent-text)',
-                      }}
-                    >
-                      Hal. {i.pageNumber} ({i.surahName})
-                    </button>
-                  ))}
+                  .map((i) => {
+                    const weak = i.fluencyScore === 1 || i.flaggedAyat.length > 0;
+                    return (
+                      <button
+                        key={i.id}
+                        type="button"
+                        onClick={() => setInspectedPage(i.pageNumber)}
+                        className="btn-base px-3 py-1 rounded-full text-xs font-semibold"
+                        style={{
+                          backgroundColor: weak ? 'var(--rose-tint)' : 'var(--accent-tint)',
+                          color: weak ? 'var(--rose-fg)' : 'var(--accent-fg)',
+                        }}
+                      >
+                        Hal. {i.pageNumber} ({i.surahName})
+                      </button>
+                    );
+                  })}
               </div>
             </div>
           )}
@@ -621,38 +682,48 @@ export function MushafExplorer({
           <div
             className="flex items-center justify-between text-xs pt-3 border-t"
             style={{
-              borderColor: 'var(--color-border-subtle)',
-              color: 'var(--color-text-tertiary)',
+              borderColor: 'var(--border-hairline)',
+              color: 'var(--text-muted)',
             }}
           >
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-[4px] bg-[#10B981]" />
-              Mutqin
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--accent-dot)' }}
+              />
+              Mantap
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-[4px] bg-[#F59E0B]" />
-              Sabqi
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--warm-dot)' }}
+              />
+              Sabqi (Ulang)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-[4px] bg-[#FF6B6B]" />
-              Rawan
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--rose-dot)' }}
+              />
+              Perlu Latih
             </span>
           </div>
 
           <div
-            className="p-3.5 rounded-[12px] text-xs space-y-1.5"
-            style={{ backgroundColor: 'var(--color-bg-subtle)' }}
+            key={inspectedPage}
+            className="p-3.5 rounded-[16px] text-xs space-y-1.5 anim-text-swap"
+            style={{ backgroundColor: 'var(--bg-subtle)' }}
           >
             <div className="flex items-center justify-between">
-              <p className="font-semibold tnum">Halaman {inspectedPage} Mushaf Madinah</p>
+              <p className="font-bold tnum">Halaman {inspectedPage} · Mushaf 604</p>
               <button
                 type="button"
                 onClick={() => {
                   jumpToPage(inspectedPage);
-                  setSubtab('page');
+                  handleSubtabChange('page');
                 }}
-                className="font-semibold cursor-pointer"
-                style={{ color: 'var(--color-accent-text)' }}
+                className="btn-base font-semibold"
+                style={{ color: 'var(--accent-fg)' }}
               >
                 Buka →
               </button>
@@ -660,17 +731,21 @@ export function MushafExplorer({
             {inspectedItems.length > 0 ? (
               <div className="space-y-1">
                 {inspectedItems.map((rec) => (
-                  <p key={rec.id} style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                    <strong>{rec.surahName}</strong> ({rec.ayahRange}) • Tahap{' '}
-                    <strong className="uppercase">{rec.fortressStage}</strong> • Jadwal ulang{' '}
+                  <p
+                    key={rec.id}
+                    style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
+                  >
+                    <strong>{rec.surahName}</strong> ({rec.ayahRange}) · Tahap{' '}
+                    <strong className="uppercase">{rec.fortressStage}</strong> · Jadwal ulang{' '}
                     {rec.nextReviewDate}.
-                    {rec.flaggedAyat.length > 0 && ` Ayat rawan: ${rec.flaggedAyat.join(', ')}.`}
+                    {rec.flaggedAyat.length > 0 &&
+                      ` Ayat perlu latih: ${rec.flaggedAyat.join(', ')}.`}
                   </p>
                 ))}
               </div>
             ) : (
-              <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                Belum tercatat di antrean muraja’ah. Buka halaman untuk mulai menguji dan
+              <p style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Belum tercatat di jadwal mengulang. Buka halaman untuk mulai menguji dan
                 memasukkannya ke jadwal Sabqi/Manzil.
               </p>
             )}
@@ -678,21 +753,23 @@ export function MushafExplorer({
         </div>
       )}
 
-      {/* SUBVIEW 3: MUTASYABIHAT DETECTOR matching prototype */}
+      {/* SUBVIEW 3: AYAT MIRIP (MUTASYABIHAT) */}
       {subtab === 'mutasyabihat' && (
-        <div className="m-card p-5 space-y-4">
+        <div
+          key="mushaf-muta"
+          className={`card-leaf p-5 space-y-4 ${
+            subAnim === 'r' ? 'anim-slide-r' : subAnim === 'l' ? 'anim-slide-l' : ''
+          }`}
+        >
           <div className="flex items-start justify-between gap-2">
             <div>
               <span
-                className="text-xs font-medium px-2 py-0.5 rounded-[6px]"
-                style={{
-                  backgroundColor: 'var(--color-coral-subtle)',
-                  color: 'var(--color-coral-text)',
-                }}
+                className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: 'var(--rose-tint)', color: 'var(--rose-fg)' }}
               >
                 Pasangan Ayat Mirip
               </span>
-              <h2 className="text-sm font-semibold mt-2">{currentPair.title}</h2>
+              <h2 className="text-sm font-bold mt-2 tracking-[-0.015em]">{currentPair.title}</h2>
             </div>
             <button
               type="button"
@@ -701,83 +778,103 @@ export function MushafExplorer({
                 setDrillOpen(false);
                 setDrillAnswerNote(null);
               }}
-              className="m-btn px-2.5 py-1 rounded-[8px] text-xs font-medium shrink-0 tnum"
-              style={{
-                backgroundColor: 'var(--color-bg-subtle)',
-                color: 'var(--color-text-secondary)',
-              }}
+              className="btn-base btn-secondary px-3 py-1 rounded-full text-xs font-semibold shrink-0 tnum"
             >
               {(pairIdx % MUTASYABIHAT_PAIRS.length) + 1}/{MUTASYABIHAT_PAIRS.length} ›
             </button>
           </div>
 
           <div className="space-y-2.5">
+            {/* Verse A */}
             <div
-              className="p-4 rounded-[12px] border space-y-1.5"
+              className="p-4 rounded-[18px] space-y-1.5"
               style={{
-                backgroundColor: 'var(--color-bg-mushaf)',
-                borderColor: 'var(--color-border-subtle)',
+                backgroundColor: 'var(--bg-folio)',
+                border: '1px solid var(--border-hairline)',
               }}
             >
               <div
                 className="flex justify-between text-xs tnum"
-                style={{ color: 'var(--color-text-tertiary)' }}
+                style={{ color: 'var(--text-muted)' }}
               >
-                <span className="font-semibold" style={{ color: 'var(--color-accent-text)' }}>
+                <span className="font-semibold" style={{ color: 'var(--accent-fg)' }}>
                   {currentPair.leftRef}
                 </span>
                 <span>Hal. {currentPair.leftPage}</span>
               </div>
-              <p dir="rtl" className="font-quran text-2xl text-right">
-                {currentPair.leftPrefixAr}{' '}
+              <p dir="rtl" className="font-quran text-2xl text-right leading-[2.2]">
+                {currentPair.leftPrefixCleanAr}
+                <AyahEndMark
+                  surahNumber={currentPair.leftPrefixSurah}
+                  ayahNumber={currentPair.leftPrefixAyah}
+                />{' '}
                 <span
-                  className="px-1.5 py-0.5 rounded-[6px]"
+                  className="px-2 py-0.5 rounded-[10px]"
                   style={{
-                    backgroundColor: 'var(--color-accent-subtle)',
-                    color: 'var(--color-accent-text)',
+                    backgroundColor: 'var(--accent-tint)',
+                    color: 'var(--accent-fg)',
+                    boxDecorationBreak: 'clone',
+                    WebkitBoxDecorationBreak: 'clone',
                   }}
                 >
-                  {currentPair.leftHighlightAr}
+                  {currentPair.leftHighlightCleanAr}
+                  <AyahEndMark
+                    surahNumber={currentPair.leftHighlightSurah}
+                    ayahNumber={currentPair.leftHighlightAyah}
+                  />
                 </span>
               </p>
             </div>
 
+            {/* Verse B */}
             <div
-              className="p-4 rounded-[12px] border space-y-1.5"
+              className="p-4 rounded-[18px] space-y-1.5"
               style={{
-                backgroundColor: 'var(--color-bg-mushaf)',
-                borderColor: 'var(--color-border-subtle)',
+                backgroundColor: 'var(--bg-folio)',
+                border: '1px solid var(--border-hairline)',
               }}
             >
               <div
                 className="flex justify-between text-xs tnum"
-                style={{ color: 'var(--color-text-tertiary)' }}
+                style={{ color: 'var(--text-muted)' }}
               >
-                <span className="font-semibold" style={{ color: 'var(--color-coral-text)' }}>
+                <span className="font-semibold" style={{ color: 'var(--rose-fg)' }}>
                   {currentPair.rightRef}
                 </span>
                 <span>Hal. {currentPair.rightPage}</span>
               </div>
-              <p dir="rtl" className="font-quran text-2xl text-right">
-                {currentPair.rightPrefixAr}{' '}
+              <p dir="rtl" className="font-quran text-2xl text-right leading-[2.2]">
+                {currentPair.rightPrefixCleanAr}
+                {currentPair.rightPrefixSurah && currentPair.rightPrefixAyah && (
+                  <AyahEndMark
+                    surahNumber={currentPair.rightPrefixSurah}
+                    ayahNumber={currentPair.rightPrefixAyah}
+                  />
+                )}{' '}
                 <span
-                  className="px-1.5 py-0.5 rounded-[6px]"
+                  className="px-2 py-0.5 rounded-[10px]"
                   style={{
-                    backgroundColor: 'var(--color-coral-subtle)',
-                    color: 'var(--color-coral-text)',
+                    backgroundColor: 'var(--rose-tint)',
+                    color: 'var(--rose-fg)',
+                    boxDecorationBreak: 'clone',
+                    WebkitBoxDecorationBreak: 'clone',
                   }}
                 >
-                  {currentPair.rightHighlightAr}
+                  {currentPair.rightHighlightCleanAr}
+                  <AyahEndMark
+                    surahNumber={currentPair.rightHighlightSurah}
+                    ayahNumber={currentPair.rightHighlightAyah}
+                  />
                 </span>
               </p>
             </div>
           </div>
 
           <p
-            className="text-xs leading-relaxed p-3 rounded-[12px]"
+            className="text-xs leading-relaxed p-3.5 rounded-[16px]"
             style={{
-              backgroundColor: 'var(--color-bg-subtle)',
-              color: 'var(--color-text-secondary)',
+              backgroundColor: 'var(--bg-subtle)',
+              color: 'var(--text-secondary)',
             }}
           >
             <strong>Kunci Ingatan:</strong> {currentPair.pondokKey}
@@ -787,19 +884,26 @@ export function MushafExplorer({
             <button
               type="button"
               onClick={() => setDrillOpen(true)}
-              className="m-btn m-btn-primary w-full py-3 rounded-[12px] text-xs font-semibold text-white"
-              style={{ backgroundColor: 'var(--color-accent-solid)' }}
+              className="btn-base btn-primary w-full h-10 rounded-full text-xs font-semibold"
             >
-              Mulai Drill Pasangan Ini
+              Latih Pasangan Ini
             </button>
           ) : (
             <div
-              className="pt-3 border-t space-y-2.5 animate-view"
-              style={{ borderColor: 'var(--color-border-subtle)' }}
+              className="pt-3 border-t space-y-3 anim-curtain"
+              style={{ borderColor: 'var(--border-hairline)' }}
             >
               <p className="text-xs font-semibold">{currentPair.drillQuestion}</p>
-              <p dir="rtl" className="font-quran text-xl text-right">
-                {currentPair.drillPromptAr}
+              <p
+                dir="rtl"
+                className="font-quran text-2xl text-center p-3 rounded-[16px]"
+                style={{ backgroundColor: 'var(--bg-folio)' }}
+              >
+                {currentPair.drillPromptCleanAr}
+                <AyahEndMark
+                  surahNumber={currentPair.drillPromptSurah}
+                  ayahNumber={currentPair.drillPromptAyah}
+                />
               </p>
               <div className="space-y-2">
                 {currentPair.drillOptions.map((opt, idx) => (
@@ -808,34 +912,50 @@ export function MushafExplorer({
                     type="button"
                     disabled={isSaving || currentDrillSolved}
                     onClick={async () => {
-                      if (currentDrillSolved || isSaving) return;
                       setDrillAnswerNote({ ok: opt.isCorrect, text: opt.note });
                       if (opt.isCorrect) {
                         setSolvedDrillIds((prev) => ({ ...prev, [currentPair.id]: true }));
                         await onCompleteMutasyabihatDrill(currentPair.title);
                       }
                     }}
-                    className="m-btn m-btn-secondary w-full p-3 rounded-[12px] border text-right font-quran text-2xl disabled:opacity-60"
-                    style={{
-                      backgroundColor: 'var(--color-bg-surface)',
-                      borderColor: 'var(--color-border-subtle)',
-                    }}
+                    className="btn-base btn-secondary tile-clause w-full py-3 px-4 flex items-center justify-between gap-3 text-right overflow-hidden"
                   >
-                    {opt.labelAr}
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                      style={{
+                        backgroundColor:
+                          currentDrillSolved && opt.isCorrect
+                            ? 'var(--btn-primary-bg)'
+                            : 'var(--bg-subtle)',
+                        color:
+                          currentDrillSolved && opt.isCorrect
+                            ? 'var(--btn-primary-fg)'
+                            : 'var(--text-secondary)',
+                      }}
+                    >
+                      {currentDrillSolved && opt.isCorrect ? (
+                        <IconCheck size={12} strokeWidth={2.8} animateDraw />
+                      ) : (
+                        String.fromCharCode(65 + idx)
+                      )}
+                    </span>
+                    <span dir="rtl" className="font-quran text-2xl flex-1 min-w-0 text-right">
+                      {opt.cleanAr}
+                      {opt.surahNumber && opt.ayahNumber && (
+                        <AyahEndMark surahNumber={opt.surahNumber} ayahNumber={opt.ayahNumber} />
+                      )}
+                    </span>
                   </button>
                 ))}
               </div>
-
               {drillAnswerNote && (
                 <div
-                  className="px-3 py-2.5 rounded-[10px] text-xs font-medium"
+                  className="p-3 rounded-[14px] text-xs font-medium"
                   style={{
                     backgroundColor: drillAnswerNote.ok
-                      ? 'var(--color-accent-subtle)'
-                      : 'var(--color-coral-subtle)',
-                    color: drillAnswerNote.ok
-                      ? 'var(--color-accent-text)'
-                      : 'var(--color-coral-text)',
+                      ? 'var(--accent-tint)'
+                      : 'var(--warm-tint)',
+                    color: drillAnswerNote.ok ? 'var(--accent-fg)' : 'var(--warm-fg)',
                   }}
                 >
                   {drillAnswerNote.text}
