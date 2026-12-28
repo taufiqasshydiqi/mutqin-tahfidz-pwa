@@ -21,3 +21,6 @@ coverage/
 .local/
 upload/
 tests/
+docs/
+taufiqasshydiqi/
+.gitconfig

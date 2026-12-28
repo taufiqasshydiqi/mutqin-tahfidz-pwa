@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'mutqin-shell-v2';
+const SHELL_CACHE = 'mutqin-shell-v3';
 const API_CACHE = 'mutqin-quran-api-v2';
 const AUDIO_CACHE = 'mutqin-audio-v2';
 const MAX_AUDIO_ENTRIES = 60;
